@@ -1,0 +1,1908 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>香盤表 v1.5</title>
+
+<!-- PWA -->
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#2c3d47">
+<meta name="description" content="アニメーション制作用の香盤表・進行管理アプリ">
+<link rel="icon" href="./icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="香盤表">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{
+  --ground:#e3e9ec;
+  --panel:#ffffff;
+  --row-alt:#f1f5f7;
+  --line:#bcc9d0;
+  --line-strong:#7d919c;
+  --ink:#182429;
+  --sub:#5d6d76;
+  --bar:#2c3d47;
+  --bar-ink:#e9eef0;
+  --focus:#26527d;
+  --sel:#fff2c6;
+  --head:#d3dee2;
+  --st-wip:#f8dd93;   --st-wip-ink:#5f4500;  --st-wip-lite:#fdf2d6; --st-wip-fill:#f2ce74;
+  --st-done:#b9e0c4;  --st-done-ink:#0f5a2d;
+  --st-na:#d5dde0;    --st-na-ink:#6f7f87;
+  --st-todo-ink:#93a3ab;
+  --rt:#f6c9c2;       --rt-ink:#8f2117;
+  --kuban:#c6d0d5;    --kuban-ink:#6d7c84;
+  --rowsel:#d9e6f2;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:var(--ground);color:var(--ink);
+  font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic Medium","Yu Gothic","Noto Sans JP",Meiryo,sans-serif;
+  font-size:13px;font-feature-settings:"palt" 1;-webkit-text-size-adjust:100%;
+  display:flex;flex-direction:column;overflow:hidden;
+}
+button{font:inherit;color:inherit}
+
+/* ホーム画面から起動したときの、ノッチ・ホームバーのよけ */
+.bar{padding-top:calc(8px + env(safe-area-inset-top,0px))}
+.bar,.tools,.filters,.addbar,details.sum>summary,.sumbody,.updbar{
+  padding-left:calc(12px + env(safe-area-inset-left,0px));
+  padding-right:calc(12px + env(safe-area-inset-right,0px));
+}
+details.sum{padding-bottom:env(safe-area-inset-bottom,0px)}
+
+/* 更新のお知らせ */
+.updbar{background:#14522f;color:#e8f6ee;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding-top:calc(7px + env(safe-area-inset-top,0px));padding-bottom:7px;font-size:12.5px}
+.updbar[hidden]{display:none}
+.updbar+.bar{padding-top:8px}
+.updbar .btn{background:#1f7a47;border-color:#3da06c;color:#fff}
+.updbar .btn:hover{background:#2a9158}
+
+.bar{background:var(--bar);color:var(--bar-ink);display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:8px 12px}
+.bar .brand{font-size:15px;font-weight:600;letter-spacing:.14em}
+.bar .ver{font-size:11px;color:#93aab5;letter-spacing:.06em;margin-left:-8px;align-self:flex-end;padding-bottom:2px}
+.field{display:flex;align-items:center;gap:5px}
+.field label{font-size:11px;color:#a9bcc6}
+.bar input,.bar select{font:inherit;background:#22323b;color:#fff;border:1px solid #506873;border-radius:4px;padding:4px 7px}
+.bar input:focus,.bar select:focus{outline:2px solid #7fb3d5;outline-offset:-1px}
+#f-title{width:190px}
+#f-ep{width:70px}
+
+.tools{background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 12px}
+.tools .gap{width:1px;height:22px;background:var(--line);margin:0 4px}
+.btn{background:#eef2f4;border:1px solid var(--line);border-radius:4px;padding:5px 11px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#dfe7ea}
+.btn:active{background:#cfdade}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.primary{background:var(--bar);border-color:var(--bar);color:#fff}
+.btn.primary:hover{background:#3d525e}
+.btn.icon{padding:5px 9px;font-size:14px;line-height:1}
+.spacer{flex:1}
+
+.filters{background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 12px;color:var(--sub)}
+.filters input[type=search],.filters select{font:inherit;padding:4px 7px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink)}
+.filters input[type=search]{width:170px}
+.legend{display:flex;gap:6px;align-items:center;font-size:11px}
+.legend em{font-style:normal;color:var(--sub);margin-right:1px}
+.legend i{font-style:normal;padding:2px 7px;border-radius:3px;border:1px solid #a9b8bf}
+.legend i.todo{color:#69787f;background:#fff}
+.legend i.wip{color:var(--st-wip-ink);background:var(--st-wip);border-color:#d9b856}
+.legend i.done{color:var(--st-done-ink);background:var(--st-done);border-color:#82c096}
+.legend i.na{color:var(--st-na-ink);background:var(--st-na)}
+.legend i.rt{color:var(--rt-ink);background:var(--rt);border-color:#dfa096}
+.sortui{display:flex;align-items:center;gap:5px}
+.sortui .lbl{font-size:11px;color:var(--sub)}
+.btn.sm{padding:4px 8px;font-size:12px}
+.btn.sm.act{background:var(--focus);border-color:var(--focus);color:#fff}
+thead th .si{color:var(--focus);font-size:10px;margin-left:3px}
+thead th.sorted{background-color:#bfd2dc;box-shadow:inset 0 -3px 0 var(--focus)}
+
+/* ---------- 表 ---------- */
+.wrap{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--ground);padding:0 0 4px;position:relative}
+table{border-collapse:separate;border-spacing:0;background:var(--panel);table-layout:fixed}
+th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;background-color:var(--rowbg,var(--panel));overflow:hidden}
+thead th{
+  position:sticky;top:0;z-index:5;--rowbg:var(--head);
+  border-bottom:1px solid var(--line-strong);
+  font-weight:600;font-size:11.5px;color:#2c3d47;padding:5px 6px;vertical-align:bottom;text-align:center;
+  cursor:grab;touch-action:none;
+}
+thead th:hover{background-color:#c3d1d7}
+thead th.dragging{opacity:.45;cursor:grabbing}
+thead th .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
+thead th.vert .nm{writing-mode:vertical-rl;text-orientation:mixed;height:92px;margin:0 auto;font-size:12.5px;color:var(--ink);white-space:nowrap}
+thead th.on{background-color:#b3c5cd;box-shadow:inset 0 -3px 0 var(--focus)}
+.rz{position:absolute;top:0;right:-4px;bottom:0;width:9px;cursor:col-resize;z-index:8;touch-action:none}
+.rz:hover::after,.rz.act::after{content:"";position:absolute;left:3px;top:0;bottom:0;width:3px;background:var(--focus)}
+#dropline{position:fixed;width:3px;background:var(--focus);z-index:150;pointer-events:none;display:none;border-radius:2px}
+
+tbody tr{--rowbg:var(--panel)}
+tbody tr:nth-child(even){--rowbg:var(--row-alt)}
+tbody tr.hit{--rowbg:var(--sel)}
+tbody tr.sel{--rowbg:var(--rowsel)}
+tbody tr.sel .rowbtn{background:var(--focus);color:#fff;font-weight:700}
+tfoot td{position:sticky;bottom:0;z-index:5;--rowbg:var(--head);border-top:1px solid var(--line-strong);
+  font-size:11.5px;text-align:center;padding:5px 4px;color:#2c3d47;white-space:nowrap;overflow:hidden;font-weight:600}
+td input{width:100%;border:0;background:transparent;font:inherit;color:inherit;padding:6px 7px;outline:none;border-radius:0}
+td input:focus{background:var(--sel);box-shadow:inset 0 0 0 2px var(--focus)}
+td.t-dur input{text-align:center;font-variant-numeric:tabular-nums}
+
+.pin{position:sticky;z-index:4}
+thead .pin,tfoot .pin{z-index:7}
+.pin[data-pin="0"]{left:var(--p0,0px)}
+.pin[data-pin="1"]{left:var(--p1,0px)}
+.pin[data-pin="2"]{left:var(--p2,0px)}
+.pin[data-pin="3"]{left:var(--p3,0px)}
+.pin[data-pin="4"]{left:var(--p4,0px)}
+.pinend{border-right:1px solid var(--line-strong)}
+
+.rowbtn{width:100%;height:100%;min-height:31px;border:0;background:transparent;cursor:grab;color:var(--sub);
+  font-size:11px;font-variant-numeric:tabular-nums;touch-action:none;position:relative}
+.rowbtn:hover{background:#cfdade;color:var(--ink)}
+.rowbtn:hover::after{content:"⠿";position:absolute;right:2px;top:50%;transform:translateY(-50%);font-size:9px;color:#8fa2ac}
+tbody tr.dragrow{opacity:.4}
+tbody tr.dragrow .rowbtn{cursor:grabbing}
+#rowline{position:fixed;height:3px;background:var(--focus);z-index:150;pointer-events:none;display:none;border-radius:2px;
+  box-shadow:0 0 0 1px rgba(255,255,255,.6)}
+
+td.t-mark,td.t-status{text-align:center;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+td.t-mark:hover,td.t-status:hover{box-shadow:inset 0 0 0 2px var(--line-strong)}
+td.t-mark .v,td.t-status .v{display:flex;align-items:center;justify-content:center;min-height:31px;line-height:1;
+  font-size:11.5px;font-weight:700;letter-spacing:.03em;color:var(--st-todo-ink)}
+td.t-mark .v{font-size:14px;letter-spacing:.06em}
+
+td.t-status[data-s="wip"]{--rowbg:var(--st-wip)}
+td.t-status[data-s="wip"] .v{color:var(--st-wip-ink)}
+td.t-status[data-s="wip"][data-p]{--rowbg:var(--st-wip-lite)}
+td.t-status[data-s="done"]{--rowbg:var(--st-done)}
+td.t-status[data-s="done"] .v{color:var(--st-done-ink)}
+td.t-status[data-s="na"]{--rowbg:var(--st-na)}
+td.t-status[data-s="na"] .v{color:var(--st-na-ink)}
+td.t-mark[data-v="進"]{--rowbg:var(--st-wip)}
+td.t-mark[data-v="進"] .v{color:var(--st-wip-ink)}
+td.t-mark[data-v="完"]{--rowbg:var(--st-done)}
+td.t-mark[data-v="完"] .v{color:var(--st-done-ink)}
+td.t-mark[data-v="再"]{--rowbg:var(--rt)}
+td.t-mark[data-v="再"] .v{color:var(--rt-ink)}
+
+/* 欠番 */
+tbody tr.kuban{--rowbg:var(--kuban)}
+tbody tr.kuban td{color:var(--kuban-ink);background-image:none!important}
+tbody tr.kuban td input{color:var(--kuban-ink)}
+tbody tr.kuban td.t-status,tbody tr.kuban td.t-mark{--rowbg:var(--kuban);pointer-events:none}
+tbody tr.kuban td.t-status .v,tbody tr.kuban td.t-mark .v{color:var(--kuban-ink)}
+tbody tr.kuban .rowbtn{color:#54636b;font-weight:700}
+tbody tr.kuban td.t-text input,tbody tr.kuban td.t-dur input{text-decoration:line-through;text-decoration-color:#8b989f}
+
+/* ---------- 追加バー ---------- */
+.addbar{padding:7px 12px;background:var(--panel);border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.addbar .qa{display:flex;align-items:center;gap:6px;flex:1;min-width:280px}
+.addbar select,.addbar input[type=text]{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink)}
+.addbar input[type=text]{flex:1;min-width:160px}
+.addbar input[type=text]:focus,.addbar select:focus{outline:2px solid var(--focus);outline-offset:-1px}
+
+/* ---------- 集計 ---------- */
+details.sum{background:var(--panel);border-top:1px solid var(--line-strong)}
+details.sum>summary{padding:8px 12px;cursor:pointer;font-weight:600;list-style:none;display:flex;align-items:center;gap:10px}
+details.sum>summary::-webkit-details-marker{display:none}
+details.sum>summary::before{content:"▶";font-size:9px;color:var(--sub)}
+details.sum[open]>summary::before{content:"▼"}
+.sumbody{padding:0 12px 12px;max-height:34vh;overflow:auto;display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+.sumtbl{border-collapse:collapse;font-size:12px}
+.sumtbl th,.sumtbl td{border:1px solid var(--line);padding:4px 9px;text-align:right;background:#fff;white-space:nowrap}
+.sumtbl th{background:#e5edf0;text-align:center;font-weight:600}
+.sumtbl td.l{text-align:left}
+.pbar{display:inline-flex;vertical-align:middle;width:124px;height:12px;border:1px solid var(--line-strong);
+  background:#fff;border-radius:2px;overflow:hidden}
+.pbar span{height:100%;display:block}
+.pbar .s-done{background:var(--st-done)}
+.pbar .s-na{background:var(--st-na)}
+.pbar .s-wip{background:var(--st-wip)}
+.pbar .s-rt{background:var(--rt)}
+.totline{width:100%;display:flex;gap:22px;flex-wrap:wrap;padding:0 0 4px;font-size:12.5px;color:var(--sub);align-items:center}
+.totline b{color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums}
+.sumnote{width:100%;font-size:11px;color:var(--sub);padding:0 0 10px}
+
+/* ---------- メニュー・ダイアログ ---------- */
+.popmenu{position:fixed;z-index:100;background:#fff;border:1px solid var(--line-strong);border-radius:6px;
+  box-shadow:0 8px 24px rgba(20,40,50,.26);padding:4px;min-width:186px}
+.popmenu button{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 12px;border-radius:4px;cursor:pointer;white-space:nowrap}
+.popmenu button:hover{background:#e8eff2}
+.popmenu button:disabled{opacity:.35;cursor:default}
+.popmenu button.danger{color:#96261b}
+.popmenu .sep{height:1px;background:var(--line);margin:4px 2px}
+.popmenu .ttl{padding:6px 12px 4px;font-size:11px;color:var(--sub)}
+.popmenu button.sw{display:flex;align-items:center;gap:9px}
+.popmenu button.sw em{width:16px;height:16px;border:1px solid var(--line-strong);border-radius:3px;flex:none}
+.popmenu button.sw em.todo{background:#fff}
+.popmenu button.sw em.wip{background:var(--st-wip)}
+.popmenu button.sw em.done{background:var(--st-done)}
+.popmenu button.sw em.na{background:var(--st-na)}
+.popmenu button.sw em.rt{background:var(--rt)}
+.popmenu button.cur{font-weight:700;background:#e8eff2}
+.chips{display:flex;flex-wrap:wrap;gap:4px;padding:2px 10px 8px 39px;max-width:230px}
+.chips button{width:auto;padding:3px 7px;border:1px solid var(--line);border-radius:3px;font-size:11.5px;background:#f8fafb;font-variant-numeric:tabular-nums}
+.chips button:hover{background:var(--st-wip)}
+.chips button.cur{background:var(--st-wip);border-color:#c8a94a;font-weight:700}
+.chips button.free{background:#e8eff2}
+
+dialog{border:1px solid var(--line-strong);border-radius:8px;padding:0;max-width:min(600px,92vw);box-shadow:0 20px 60px rgba(20,40,50,.34);color:var(--ink)}
+dialog::backdrop{background:rgba(24,36,41,.45)}
+dialog h2{margin:0;padding:12px 16px;background:var(--bar);color:#fff;font-size:14px;font-weight:600}
+dialog .body{padding:14px 16px;line-height:1.75;font-size:12.5px;max-height:66vh;overflow:auto}
+dialog .body h3{font-size:12.5px;margin:16px 0 4px}
+dialog .body h3:first-child{margin-top:0}
+dialog .body ul{margin:4px 0;padding-left:1.3em}
+dialog .body kbd{background:#e8eff2;border:1px solid var(--line);border-radius:3px;padding:1px 5px;font-size:11px}
+dialog .foot{padding:10px 16px;border-top:1px solid var(--line);background:#f2f6f8;display:flex;gap:8px;justify-content:flex-end}
+.frow{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.frow>span:first-child{width:64px;color:var(--sub);font-size:11.5px}
+.frow input[type=text],.frow select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink)}
+.frow input[type=text]{flex:1}
+.types{display:flex;gap:6px;flex-wrap:wrap}
+.types label{border:1px solid var(--line);border-radius:4px;padding:5px 10px;cursor:pointer;background:#f2f6f8}
+.types label:has(input:checked){background:var(--bar);color:#fff;border-color:var(--bar)}
+.types input{margin-right:5px}
+.hint{color:var(--sub);font-size:11.5px;line-height:1.6}
+#bulk-text{width:100%;height:190px;font:inherit;padding:8px;border:1px solid var(--line);border-radius:4px;resize:vertical;line-height:1.7}
+
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--bar);color:#fff;
+  padding:9px 18px;border-radius:20px;z-index:200;font-size:12.5px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.printhead{display:none}
+
+@media print{
+  @page{size:A4 landscape;margin:8mm}
+  html,body{height:auto;overflow:visible;background:#fff}
+  .bar,.tools,.filters,.addbar,.toast,.rz,#dropline,.updbar{display:none!important}
+  .printhead{display:block;padding:0 0 6px;font-size:14px;font-weight:600}
+  .printhead span{font-weight:400;font-size:11px;color:#555;margin-left:12px}
+  .wrap{overflow:visible;padding:0}
+  #grid{table-layout:auto!important;width:100%!important;font-size:10px}
+  #grid col{width:auto!important}
+  th,td{border-color:#888!important}
+  thead th,tfoot td{position:static;background-color:#dfe6e9!important}
+  thead th.vert .nm{height:70px}
+  tbody tr,tbody tr:nth-child(even),tbody tr.sel{--rowbg:#fff}
+  tbody tr.kuban{--rowbg:#c6d0d5}
+  tbody tr.sel .rowbtn{background:none;color:#333}
+  .pin{position:static}
+  td input{padding:2px 3px}
+  details.sum{border:0;break-inside:avoid}
+  details.sum>summary{display:none}
+  .sumbody{max-height:none;overflow:visible;padding:10px 0 0}
+  td.t-mark .v,td.t-status .v,.rowbtn{min-height:0}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+
+<div class="updbar" id="updbar" hidden>
+  <span>新しいバージョンが届いています。</span>
+  <button class="btn" id="upd-now">今すぐ更新</button>
+  <button class="btn" id="upd-later">あとで</button>
+</div>
+
+<div class="bar">
+  <div class="brand">香盤表</div><div class="ver" id="verlabel"></div>
+  <div class="field"><label for="f-title">作品名</label><input id="f-title" placeholder="タイトル"></div>
+  <div class="field"><label for="f-ep">話数</label><input id="f-ep" placeholder="#01"></div>
+  <div class="field"><label for="f-fps">fps</label><select id="f-fps"><option>24</option><option>30</option><option>12</option></select></div>
+</div>
+
+<div class="tools">
+  <button class="btn primary" id="b-addcut">＋ カット</button>
+  <button class="btn" id="b-addcol">＋ 列</button>
+  <div class="gap"></div>
+  <button class="btn icon" id="b-undo" title="元に戻す">↩</button>
+  <button class="btn icon" id="b-redo" title="やり直す">↪</button>
+  <div class="gap"></div>
+  <button class="btn" id="b-renum">番号を振り直す</button>
+  <div class="gap"></div>
+  <button class="btn" id="b-save">保存</button>
+  <button class="btn" id="b-open">開く</button>
+  <button class="btn" id="b-xlsx">Excel</button>
+  <button class="btn" id="b-csv">CSV</button>
+  <button class="btn" id="b-print">印刷</button>
+  <div class="spacer"></div>
+  <button class="btn" id="b-new">新規</button>
+  <button class="btn" id="b-help">使い方</button>
+  <input type="file" id="f-file" accept=".json,application/json" hidden>
+</div>
+
+<div class="filters">
+  <input type="search" id="f-search" placeholder="内容・備考などを検索">
+  <select id="f-filter"></select>
+  <span class="sortui">
+    <span class="lbl">並べ替え</span>
+    <select id="f-sort"></select>
+    <button class="btn sm" id="f-sortdir">▲</button>
+    <button class="btn sm" id="f-sortfix" hidden>この並びで確定</button>
+  </span>
+  <span id="f-count"></span>
+  <div class="spacer"></div>
+  <div class="legend">
+    <em>進行状況</em><i class="todo">未着手</i><i class="wip">着手中</i><i class="done">完成</i><i class="na">不必要</i>
+  </div>
+  <div class="legend" id="mklegend" hidden>
+    <em>カット状況</em><i class="todo">未：未着手</i><i class="wip">進：進行中</i><i class="done">完：完了</i><i class="rt">再：リテイク</i>
+  </div>
+</div>
+
+<div class="wrap" id="wrap">
+  <div class="printhead" id="printhead"></div>
+  <table id="grid">
+    <colgroup id="cg"></colgroup>
+    <thead><tr id="head"></tr></thead>
+    <tbody id="body"></tbody>
+    <tfoot><tr id="foot"></tr></tfoot>
+  </table>
+</div>
+<div id="dropline"></div>
+<div id="rowline"></div>
+
+<div class="addbar">
+  <button class="btn" id="b-addcut2">＋ 末尾にカットを追加</button>
+  <div class="qa">
+    <select id="qa-col" title="入力先の列"></select>
+    <input type="text" id="qa-text" placeholder="ここに入力して Enter でカットを1つ追加">
+    <button class="btn primary" id="qa-add">追加</button>
+    <button class="btn" id="qa-bulk">まとめて追加…</button>
+  </div>
+</div>
+
+<details class="sum" open>
+  <summary>集計</summary>
+  <div class="sumbody" id="sumbody"></div>
+</details>
+
+<dialog id="dlg-col">
+  <h2>列を追加</h2>
+  <div class="body">
+    <div class="frow"><span>列名</span><input type="text" id="nc-name" placeholder="例：仕上げ"></div>
+    <div class="frow"><span>種類</span>
+      <div class="types" id="nc-types">
+        <label><input type="radio" name="nctype" value="status" checked>進行状況</label>
+        <label><input type="radio" name="nctype" value="mark">カット状況</label>
+        <label><input type="radio" name="nctype" value="text">テキスト</label>
+        <label><input type="radio" name="nctype" value="dur">尺</label>
+      </div>
+    </div>
+    <div class="frow"><span>位置</span><select id="nc-pos"></select></div>
+    <p class="hint" id="nc-hint"></p>
+  </div>
+  <div class="foot">
+    <button class="btn" id="nc-cancel">キャンセル</button>
+    <button class="btn primary" id="nc-ok">追加</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-bulk">
+  <h2>まとめて追加</h2>
+  <div class="body">
+    <p class="hint" id="bulk-hint"></p>
+    <textarea id="bulk-text" placeholder="1行につき1カットが作られます。&#10;&#10;教室。窓から朝の光&#10;引きの画。ミナトが入ってくる&#10;手元アップ。ノートを置く"></textarea>
+  </div>
+  <div class="foot">
+    <button class="btn" id="bulk-cancel">キャンセル</button>
+    <button class="btn primary" id="bulk-ok">追加</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-help">
+  <h2>使い方 <span id="help-ver" style="font-weight:400;font-size:11px;opacity:.8"></span></h2>
+  <div class="body">
+    <h3>基本</h3>
+    <ul>
+      <li>行＝カット。列は自由に追加・削除・並べ替えできます。</li>
+      <li>行左端の連番ボタンをクリックすると、その行が<b>選択</b>され、同時にメニューが開きます。</li>
+      <li>列見出しを<b>ドラッグ</b>すると列の位置を入れ替えられます。<b>クリック</b>でメニュー、<b>右端をドラッグ</b>で幅の変更（ダブルクリックで既定幅に戻る）。</li>
+    </ul>
+    <h3>カットの並べ替え（ドラッグ）</h3>
+    <ul>
+      <li>行左端の<b>連番ボタンを上下にドラッグ</b>すると、そのカットを記入内容ごと別の位置へ動かせます。青い線が挿入位置です。</li>
+      <li>複数行を選んでからその中の1行をドラッグすると、<b>選択したカットがまとめて</b>移動します。</li>
+      <li>画面の上端・下端に近づけると自動でスクロールします。移動後は <kbd>⌘/Ctrl + Z</kbd> で元に戻せます。</li>
+      <li>カットNoは書き換わりません。連番を振り直したいときはツールバーの「番号を振り直す」を使ってください。</li>
+      <li>下の「並べ替え」を使っている間は、行のドラッグ移動はできません（見えている順と実際の順が食い違うため）。</li>
+    </ul>
+    <h3>並べ替え</h3>
+    <ul>
+      <li>上部の「並べ替え」で、列を選んで表示順を変えられます。列見出しのメニューからも指定できます。</li>
+      <li><b>これは表示だけの並べ替え</b>です。カットの実際の並び順は変わらないので、「並べ替えなし」に戻せばいつでも元の表に戻ります。</li>
+      <li><b>進行状況</b>の列：未着手 → 着手中 → 完成 → 不必要　の順。着手中どうしは進捗％の小さい順に並びます。</li>
+      <li><b>カット状況</b>の列：未 → 再 → 進 → 完　の順（「再」＝リテイクは手を入れる必要があるので前寄りに置いています）。</li>
+      <li><b>尺</b>の列：短い順・長い順。<b>テキスト</b>の列：数字混じりでも自然な順に並び、空欄は末尾に来ます。</li>
+      <li><b>欠番</b>のカットは、向きにかかわらず常に末尾にまとまります。</li>
+      <li>▲▼ のボタンで昇順・降順を切り替えます。この順番でよければ「この並びで確定」を押すと、表のデータそのものを並べ替えます（⌘Z で取り消せます）。</li>
+    </ul>
+    <h3>行の選択と削除</h3>
+    <ul>
+      <li>連番ボタンをクリックして行を選び、<kbd>Delete</kbd> または <kbd>Backspace</kbd> でそのカットを削除できます。</li>
+      <li><kbd>Shift</kbd>＋クリックで範囲選択、<kbd>⌘/Ctrl</kbd>＋クリックで飛び飛びの選択ができます（このときメニューは開きません）。まとめて削除できます。</li>
+      <li>選択の解除は <kbd>Esc</kbd>、またはセルをクリック。削除は <kbd>⌘/Ctrl + Z</kbd> で元に戻せます。</li>
+    </ul>
+    <h3>下部の入力欄からカットを足す</h3>
+    <ul>
+      <li>表の下の入力欄に文字を入れて <kbd>Enter</kbd> を押すと、末尾にカットが1つ追加されます。</li>
+      <li>日本語入力中は、<b>変換を確定する1回目の Enter では追加されません</b>。確定後にもう一度 Enter を押すと追加されます。</li>
+      <li>「まとめて追加…」では、1行につき1カットとして一気に流し込めます。</li>
+    </ul>
+    <h3>欠番</h3>
+    <ul>
+      <li>行メニューの「このカットを欠番にする」で、記入内容を残したままグレーアウトします。</li>
+      <li>欠番のカットは、総カット数・総尺・完成率などすべての集計から除外されます。連番欄には「欠」と表示されます。</li>
+      <li>カットNoは欠番のカットにも残ります（番号を振り直しても番号が詰まりません）。</li>
+    </ul>
+    <h3>進行状況（レイアウト・原画・動画など）</h3>
+    <ul>
+      <li>セルをクリックすると　未着手／着手中／完成／不必要　を選べます。</li>
+      <li>「着手中」を選ぶときは、その下に並ぶ 10〜90 のボタンで<b>進捗パーセントを一緒に指定</b>できます。</li>
+      <li>％を指定したセルは、その割合ぶんだけ色が塗られます。</li>
+    </ul>
+    <h3>カット状況（コンパクトな1文字表示）</h3>
+    <ul>
+      <li>クリックのたびに　未 → 進 → 完 → 再　と切り替わります（<kbd>Shift</kbd>＋クリックで逆回り）。</li>
+      <li>未：未着手／進：進行中／完：完了／再：リテイク</li>
+    </ul>
+    <h3>完成率と進捗率</h3>
+    <ul>
+      <li><b>「不必要」は「完成」と同じ扱い</b>で率に含めます（そのカットではその工程が発生しないため、進行上は済んだものとみなします）。</li>
+      <li><b>完成率</b>＝（完成＋不必要）÷ 対象セル数。欠番のカットは対象外です。</li>
+      <li><b>進捗率</b>＝途中の状態も加味した割合。着手中は指定した％、％未指定の着手中と「進」「再」は 50% として計算します。</li>
+      <li>集計のバーは表と同じ色です。緑＝完成、グレー＝不必要、黄＝着手中、赤＝再（リテイク）、白＝未着手。</li>
+    </ul>
+    <h3>書き出し</h3>
+    <ul>
+      <li><b>Excel</b>：色付きの表と集計の2シート構成の .xlsx。<b>CSV</b>：文字だけの表。<b>保存</b>：開き直せる JSON。<b>印刷</b>：A4横。</li>
+    </ul>
+    <h3>尺の書き方</h3>
+    <ul><li><b>3+12</b>＝3秒12コマ、<b>4</b>＝4秒、<b>+18</b>＝18コマ。</li></ul>
+    <h3>ショートカット</h3>
+    <ul>
+      <li><kbd>Enter</kbd> 下の行の同じ列へ移動（<kbd>Shift</kbd>＋<kbd>Enter</kbd>で上へ）。日本語の変換確定では移動しません。</li>
+      <li><kbd>Delete</kbd>/<kbd>Backspace</kbd> 選択中のカットを削除</li>
+      <li><kbd>Ctrl/⌘ + Z</kbd> 元に戻す　<kbd>Ctrl/⌘ + Shift + Z</kbd> やり直す　<kbd>Ctrl/⌘ + S</kbd> JSON 保存</li>
+    </ul>
+    <h3>更新履歴</h3>
+    <ul>
+      <li><b>v1.5</b>　連番ボタンのドラッグでカットを上下に移動（複数選択したカットのまとめ移動にも対応）／進行状況・カット状況・尺・テキストの各列で表示を並べ替える機能を追加（表示のみの並べ替えなので元に戻せます。「この並びで確定」でデータにも反映）</li>
+      <li><b>v1.4</b>　日本語入力の変換確定でカットが追加されてしまう問題を修正（確定後の Enter で追加）／連番クリックで行を選択し Delete・Backspace で削除／欠番のグレーを濃く／集計バーを表と同じ配色（緑・グレー・黄・赤）に変更し、「不必要」を「完成」と同等に計算</li>
+      <li><b>v1.3</b>　進捗％の色が表全体に広がる不具合を修正／コントラスト調整／カット追加用の入力欄と「まとめて追加」／Excel 書き出し</li>
+      <li><b>v1.2</b>　欠番機能／カット状況（未・進・完・再）／着手中の進捗パーセント／列のドラッグ＆ドロップ移動</li>
+      <li><b>v1.1</b>　列を自由に定義できる方式に変更／列幅のドラッグ調整／進行状況の管理</li>
+      <li><b>v1.0</b>　カット×キャラクターの表、尺の集計、CSV・JSON・印刷</li>
+    </ul>
+  </div>
+  <div class="foot"><button class="btn" onclick="document.getElementById('dlg-help').close()">閉じる</button></div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ===================== 定数 ===================== */
+const APP_VER = "1.5";
+const LS_KEY  = "kouban_v1";
+const MARKS   = ["未", "進", "完", "再"];
+const MARK_CLS = {"未":"todo", "進":"wip", "完":"done", "再":"rt"};
+const MARK_DESC = {"未":"未着手", "進":"進行中", "完":"完了", "再":"リテイク"};
+const STATUS  = [
+  {k:"",     label:"未着手", cls:"todo"},
+  {k:"wip",  label:"着手中", cls:"wip"},
+  {k:"done", label:"完成",   cls:"done"},
+  {k:"na",   label:"不必要", cls:"na"}
+];
+const ST_LABEL = Object.fromEntries(STATUS.map(s => [s.k, s.label]));
+const TYPE_LABEL = {seq:"連番", text:"テキスト", dur:"尺", status:"進行状況", mark:"カット状況"};
+const DEF_W = {seq:40, text:170, dur:66, status:78, mark:34};
+const WIP_DEFAULT = 50;
+
+const $ = id => document.getElementById(id);
+const uid = () => "c" + Math.random().toString(36).slice(2, 9);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+
+const stKey = v => String(v || "").split(":")[0];
+const stPct = v => { const p = String(v || "").split(":")[1]; return p === undefined ? null : Math.max(0, Math.min(100, parseInt(p, 10) || 0)); };
+const mkKey = v => MARKS.includes(v) ? v : "未";
+
+/* ===================== 状態 ===================== */
+let state, undoStack = [], redoStack = [], snap = null, saveTimer = null, qaColId = null;
+let selRows = new Set(), lastSel = null;
+let sortSpec = null;   /* {colId, dir:1|-1}　null なら表の並び順のまま */
+const MARK_RANK = {"未":0, "再":1, "進":2, "完":3};
+
+function col(type, name, w, extra){
+  return Object.assign({id:uid(), type, name, w:w || DEF_W[type], pinned:false, vert:false}, extra || {});
+}
+function defaultCols(){
+  return [
+    col("seq", "", 40, {pinned:true}),
+    col("text", "カットNo", 76, {pinned:true}),
+    col("dur", "尺", 66),
+    col("text", "内容", 264),
+    col("status", "レイアウト", 80),
+    col("status", "原画", 74),
+    col("status", "動画", 74),
+    col("status", "背景", 74),
+    col("status", "撮影", 74),
+    col("status", "サウンド", 82),
+    col("text", "備考", 180)
+  ];
+}
+function emptyProject(){ return {version:APP_VER, title:"", ep:"", fps:24, cols:defaultCols(), cuts:[]}; }
+function noColumn(cols){ return (cols || state.cols).find(c => c.type === "text" && /カットNo/.test(c.name)); }
+function sampleProject(){
+  const p = emptyProject();
+  p.title = "サンプル"; p.ep = "#01";
+  const id = n => p.cols.find(c => c.name === n).id;
+  const rows = [
+    ["1", 96,"教室。窓から朝の光。ハル、机に伏せている","done","done","wip:70","done","","",  "",     false],
+    ["2", 60,"引きの画。ミナトが入ってくる",           "done","wip:40","","wip:20","","",   "",     false],
+    ["3", 48,"（欠番）",                               "done","wip","","na","","na",       "統合", true ],
+    ["4",120,"ふたりの会話。ハル顔を上げる",           "wip:30","","","","","",            "",     false],
+    ["5", 36,"廊下から先生の声",                       "wip","","","na","","wip:80",       "声のみ",false],
+    ["6", 72,"校庭。ロング。走り出すハル",             "","","","","","",                  "",     false]
+  ];
+  const stCols = ["レイアウト","原画","動画","背景","撮影","サウンド"];
+  p.cuts = rows.map(r => {
+    const cells = {};
+    cells[id("カットNo")] = r[0];
+    cells[id("尺")] = r[1];
+    cells[id("内容")] = r[2];
+    stCols.forEach((n, i) => { if (r[3 + i]) cells[id(n)] = r[3 + i]; });
+    if (r[9]) cells[id("備考")] = r[9];
+    return {id:uid(), cells, skip:!!r[10]};
+  });
+  return p;
+}
+
+/* ===================== 尺 ===================== */
+function normNum(s){
+  return String(s).replace(/[\uFF10-\uFF19]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+                  .replace(/[＋﹢]/g, "+").trim();
+}
+function parseDur(str, fps){
+  const s = normNum(str);
+  if (!s) return 0;
+  let m = s.match(/^(\d*)\s*\+\s*(\d*)$/);
+  if (m) return parseInt(m[1] || "0", 10) * fps + parseInt(m[2] || "0", 10);
+  m = s.match(/^(\d+)$/);
+  if (m) return parseInt(m[1], 10) * fps;
+  return 0;
+}
+function fmtDur(f, fps){ f = Math.max(0, Math.round(f || 0)); return Math.floor(f / fps) + "+" + (f % fps); }
+function fmtLong(f, fps){
+  f = Math.max(0, Math.round(f || 0));
+  const sec = Math.floor(f / fps), fr = f % fps, m = Math.floor(sec / 60), s = sec % 60;
+  return (m ? m + "分" : "") + s + "秒" + (fr ? "+" + fr + "コマ" : "");
+}
+
+/* ===================== IME ガード ===================== */
+let bodyComposing = false, bodyCompEnd = 0;
+function imeBusy(e, composing, endAt){
+  return composing || e.isComposing || e.keyCode === 229 || (Date.now() - endAt) < 150;
+}
+function guardEnter(el, onEnter){
+  let composing = false, endAt = 0;
+  el.addEventListener("compositionstart", () => { composing = true; });
+  el.addEventListener("compositionend", () => { composing = false; endAt = Date.now(); });
+  el.addEventListener("keydown", e => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    if (imeBusy(e, composing, endAt)) return;
+    onEnter(e);
+  });
+}
+
+/* ===================== 描画 ===================== */
+function sanitizePins(){
+  let run = true;
+  state.cols.forEach((c, i) => {
+    if (i === 0){ c.pinned = true; return; }
+    if (!run){ c.pinned = false; return; }
+    if (!c.pinned) run = false;
+  });
+}
+function pinIndex(){
+  const map = {}; let i = 0;
+  for (const c of state.cols){ if (!c.pinned) break; map[c.id] = i++; }
+  return map;
+}
+function applyWidths(){
+  const g = $("cg");
+  let total = 0;
+  state.cols.forEach((c, i) => { const el = g.children[i]; if (el) el.style.width = c.w + "px"; total += c.w; });
+  $("grid").style.width = total + "px";
+  const pin = pinIndex();
+  let left = 0;
+  for (const c of state.cols){
+    if (pin[c.id] === undefined) break;
+    $("grid").style.setProperty("--p" + pin[c.id], left + "px");
+    left += c.w;
+  }
+}
+function cellCls(c, pin){
+  let cls = "t-" + c.type;
+  if (pin[c.id] !== undefined){
+    cls += " pin";
+    const nx = state.cols[state.cols.indexOf(c) + 1];
+    if (!nx || pin[nx.id] === undefined) cls += " pinend";
+  }
+  return cls;
+}
+const pinAttr = (c, pin) => pin[c.id] !== undefined ? ' data-pin="' + pin[c.id] + '"' : "";
+
+function render(){
+  sanitizePins();
+  if (sortSpec && !state.cols.some(c => c.id === sortSpec.colId)) sortSpec = null;
+  $("cg").innerHTML = state.cols.map(() => "<col>").join("");
+  renderHead();
+  renderBody();
+  applyWidths();
+  refreshDerived();
+  renderFilterOptions();
+  renderSortOptions();
+  renderQaCols();
+  paintSelection();
+  $("mklegend").hidden = !state.cols.some(c => c.type === "mark");
+  const liveN = state.cuts.filter(c => !c.skip).length;
+  $("printhead").innerHTML = esc(state.title || "香盤表") +
+    "<span>" + esc(state.ep) + "　" + liveN + "カット" +
+    (state.cuts.length - liveN ? "（欠番 " + (state.cuts.length - liveN) + "）" : "") +
+    "　" + state.fps + "fps　v" + APP_VER + "</span>";
+  updateButtons();
+}
+function renderHead(){
+  const pin = pinIndex();
+  $("head").innerHTML = state.cols.map(c => {
+    const sorted = sortSpec && sortSpec.colId === c.id;
+    const si = sorted ? '<span class="si">' + (sortSpec.dir === 1 ? "▲" : "▼") + "</span>" : "";
+    return '<th class="' + cellCls(c, pin) + (c.vert ? " vert" : "") + (sorted ? " sorted" : "") +
+      '" data-id="' + c.id + '"' + pinAttr(c, pin) +
+      ' title="' + esc(c.name || "連番") + "（" + TYPE_LABEL[c.type] + '）｜クリックでメニュー／ドラッグで移動">' +
+      '<div class="nm">' + esc(c.name) + si + "</div><div class=\"rz\"></div></th>";
+  }).join("");
+}
+function statusCellHTML(c, v, cls, pa){
+  const k = stKey(v), p = stPct(v);
+  const label = (k === "wip" && p !== null) ? p + "%" : ST_LABEL[k];
+  const bg = (k === "wip" && p !== null)
+    ? ' style="background-image:linear-gradient(to right,var(--st-wip-fill) ' + p + '%,transparent ' + p + '%)"' : "";
+  return '<td class="' + cls + '" data-cid="' + c.id + '" data-s="' + k + '"' +
+         ((k === "wip" && p !== null) ? ' data-p="' + p + '"' : "") + pa + bg +
+         '><div class="v">' + label + "</div></td>";
+}
+function cellHTML(cut, c, seqLabel, pin){
+  const cls = cellCls(c, pin), pa = pinAttr(c, pin), v = cut.cells[c.id];
+  const ro = cut.skip ? " readonly" : "";
+  switch (c.type){
+    case "seq":
+      return '<td class="' + cls + '"' + pa + '><button class="rowbtn" data-act="menu">' + seqLabel + "</button></td>";
+    case "dur":
+      return '<td class="' + cls + '"' + pa + '><input data-cid="' + c.id + '" value="' + fmtDur(v, state.fps) + '"' + ro + "></td>";
+    case "status":
+      return statusCellHTML(c, v, cls, pa);
+    case "mark":{
+      const k = mkKey(v);
+      return '<td class="' + cls + '" data-cid="' + c.id + '" data-v="' + k + '"' + pa + '><div class="v">' + k + "</div></td>";
+    }
+    default:
+      return '<td class="' + cls + '"' + pa + '><input data-cid="' + c.id + '" value="' + esc(v || "") + '"' + ro + "></td>";
+  }
+}
+function renderBody(){
+  const pin = pinIndex();
+  if (!state.cuts.length){
+    $("body").innerHTML = '<tr><td colspan="' + state.cols.length + '" style="padding:28px;text-align:center;color:var(--sub)">' +
+      "カットがありません。「＋ カット」または下の入力欄から追加してください。</td></tr>";
+    return;
+  }
+  /* 連番のラベルは「表の並び順」で先に決めてから、表示順に並べ替えて描く */
+  const labels = [];
+  let n = 0;
+  state.cuts.forEach((cut, i) => { labels[i] = cut.skip ? "欠" : String(++n); });
+  $("body").innerHTML = viewOrder().map(i => {
+    const cut = state.cuts[i];
+    return '<tr data-i="' + i + '"' + (cut.skip ? ' class="kuban"' : "") + ">" +
+      state.cols.map(c => cellHTML(cut, c, labels[i], pin)).join("") + "</tr>";
+  }).join("");
+}
+
+/* ===================== 並べ替え（表示のみ） ===================== */
+function sortableCols(){ return state.cols.filter(c => c.type !== "image"); }
+function sortRank(c, cut){
+  const v = cut.cells[c.id];
+  if (c.type === "status"){
+    const k = stKey(v);
+    if (k === "")     return 0;                                   /* 未着手 */
+    if (k === "wip"){ const p = stPct(v); return 1 + (p === null ? 0.5 : p / 1000); }  /* 着手中（％順） */
+    if (k === "done") return 2;                                   /* 完成 */
+    return 3;                                                     /* 不必要 */
+  }
+  if (c.type === "mark") return MARK_RANK[mkKey(v)];              /* 未→再→進→完 */
+  if (c.type === "dur")  return +v || 0;
+  return 0;
+}
+function viewOrder(){
+  const idx = state.cuts.map((_, i) => i);
+  if (!sortSpec) return idx;
+  const c = state.cols.find(x => x.id === sortSpec.colId);
+  if (!c) return idx;
+  const dir = sortSpec.dir;
+  return idx.sort((a, b) => {
+    const A = state.cuts[a], B = state.cuts[b];
+    if (A.skip !== B.skip) return A.skip ? 1 : -1;      /* 欠番は向きにかかわらず末尾 */
+    let d = 0;
+    if (c.type === "seq") d = a - b;
+    else if (c.type === "text"){
+      const sa = String(A.cells[c.id] || ""), sb = String(B.cells[c.id] || "");
+      if (!sa !== !sb) return sa ? -1 : 1;              /* 空欄は末尾 */
+      d = sa.localeCompare(sb, "ja", {numeric:true, sensitivity:"base"});
+    }
+    else d = sortRank(c, A) - sortRank(c, B);
+    if (d) return d > 0 ? dir : -dir;
+    return a - b;
+  });
+}
+function sortLabel(c){
+  return (c.type === "seq" ? "連番（表の並び順）" : c.name + "（" + TYPE_LABEL[c.type] + "）");
+}
+function dirHint(){
+  if (!sortSpec) return "並べ替えの向き";
+  const c = state.cols.find(x => x.id === sortSpec.colId);
+  if (!c) return "";
+  const asc = sortSpec.dir === 1;
+  if (c.type === "status") return asc ? "未着手 → 着手中 → 完成 → 不必要" : "不必要 → 完成 → 着手中 → 未着手";
+  if (c.type === "mark")   return asc ? "未 → 再 → 進 → 完" : "完 → 進 → 再 → 未";
+  if (c.type === "dur")    return asc ? "尺の短い順" : "尺の長い順";
+  if (c.type === "seq")    return asc ? "表の並び順" : "表の逆順";
+  return asc ? "昇順（あ→ん・1→9）" : "降順（ん→あ・9→1）";
+}
+function renderSortOptions(){
+  const sel = $("f-sort");
+  sel.innerHTML = '<option value="">並べ替えなし</option>' +
+    sortableCols().map(c => '<option value="' + c.id + '">' + esc(sortLabel(c)) + "</option>").join("");
+  sel.value = sortSpec ? sortSpec.colId : "";
+  if (sortSpec && sel.value !== sortSpec.colId) sortSpec = null;
+  syncSortUI();
+}
+function syncSortUI(){
+  const on = !!sortSpec;
+  $("f-sort").value = on ? sortSpec.colId : "";
+  const b = $("f-sortdir");
+  b.textContent = on ? (sortSpec.dir === 1 ? "▲ 昇順" : "▼ 降順") : "▲";
+  b.classList.toggle("act", on);
+  b.title = dirHint();
+  b.disabled = !on;
+  $("f-sortfix").hidden = !on;
+}
+function setSort(colId, dir){
+  sortSpec = colId ? {colId, dir:dir || 1} : null;
+  clearSelection();
+  syncSortUI();
+  render();
+  if (sortSpec) toast("並べ替え中：" + dirHint() + "（表のデータ自体は変わりません）");
+}
+function fixOrder(){
+  if (!sortSpec) return;
+  if (!confirm("いま画面に表示されている並び順を、カットの並び順として確定します。\nカットNoは書き換えません。\n（⌘Z / Ctrl+Z で元に戻せます）")) return;
+  const newCuts = viewOrder().map(i => state.cuts[i]);
+  sortSpec = null; syncSortUI();
+  selRows.clear();
+  edit(() => { state.cuts = newCuts; });
+  toast("並び順を確定しました");
+}
+
+/* ===================== 行選択 ===================== */
+function paintSelection(){
+  [...selRows].forEach(i => { if (i >= state.cuts.length) selRows.delete(i); });
+  [...$("body").rows].forEach(tr => {
+    if (tr.dataset.i === undefined) return;
+    tr.classList.toggle("sel", selRows.has(+tr.dataset.i));
+  });
+}
+function clearSelection(){ if (!selRows.size) return; selRows.clear(); lastSel = null; paintSelection(); }
+function deleteSelected(){
+  const idx = [...selRows].filter(i => i < state.cuts.length).sort((a, b) => b - a);
+  if (!idx.length) return;
+  if (idx.length > 1 && !confirm(idx.length + " カットを削除します。よろしいですか？")) return;
+  closeMenu();
+  edit(() => idx.forEach(i => state.cuts.splice(i, 1)));
+  selRows.clear(); lastSel = null; paintSelection();
+  toast(idx.length + " カットを削除しました（⌘Z / Ctrl+Z で戻せます）");
+}
+
+/* ===================== 集計 ===================== */
+function progressOf(c, v){
+  if (c.type === "status"){
+    const k = stKey(v);
+    if (k === "na")   return {done:1, prog:100, seg:"na"};
+    if (k === "done") return {done:1, prog:100, seg:"done"};
+    if (k === "wip"){ const p = stPct(v); return {done:0, prog:(p === null ? WIP_DEFAULT : p), seg:"wip"}; }
+    return {done:0, prog:0, seg:"todo"};
+  }
+  const k = mkKey(v);
+  if (k === "完") return {done:1, prog:100, seg:"done"};
+  if (k === "進") return {done:0, prog:WIP_DEFAULT, seg:"wip"};
+  if (k === "再") return {done:0, prog:WIP_DEFAULT, seg:"rt"};
+  return {done:0, prog:0, seg:"todo"};
+}
+function stats(){
+  const per = {};
+  state.cols.forEach(c => {
+    if (c.type === "status") per[c.id] = {todo:0, wip:0, done:0, na:0, rt:0, prog:0, den:0};
+    if (c.type === "mark")   per[c.id] = {"未":0, "進":0, "完":0, "再":0, todo:0, wip:0, done:0, na:0, rt:0, prog:0, den:0};
+  });
+  const durCol = state.cols.find(c => c.type === "dur");
+  const live = state.cuts.filter(c => !c.skip);
+  let total = 0, progAll = 0, denAll = 0;
+  const g = {todo:0, wip:0, done:0, na:0, rt:0};
+  live.forEach(cut => {
+    if (durCol) total += (+cut.cells[durCol.id] || 0);
+    state.cols.forEach(c => {
+      if (c.type !== "status" && c.type !== "mark") return;
+      const v = cut.cells[c.id], p = per[c.id];
+      if (c.type === "mark") p[mkKey(v)]++;
+      const r = progressOf(c, v);
+      p[r.seg]++; p.den++; p.prog += r.prog;
+      g[r.seg]++; denAll++; progAll += r.prog;
+    });
+  });
+  return {per, total, live:live.length, skipped:state.cuts.length - live.length, g, progAll, denAll};
+}
+function bar(segs, title){
+  return '<span class="pbar" title="' + esc(title) + '">' +
+    segs.filter(s => s.w > 0).map(s => '<span class="s-' + s.c + '" style="width:' + s.w + '%"></span>').join("") + "</span>";
+}
+function pct(n, d){ return d ? Math.round(n / d * 100) : 0; }
+function renderFoot(st){
+  const pin = pinIndex();
+  $("foot").innerHTML = state.cols.map((c, i) => {
+    let inner = "", ttl = "";
+    if (c.type === "seq") inner = st.live + "C";
+    else if (c.type === "dur") inner = fmtDur(st.total, state.fps);
+    else if (c.type === "status" || c.type === "mark"){
+      const p = st.per[c.id];
+      inner = p.den ? (p.done + p.na) + "/" + p.den : "—";
+      ttl = "完成率 " + pct(p.done + p.na, p.den) + "%（不必要を含む）";
+    }
+    else if (i === state.cols.findIndex(x => x.type !== "seq")) inner = "合計";
+    return '<td class="' + cellCls(c, pin) + '"' + pinAttr(c, pin) + (ttl ? ' title="' + esc(ttl) + '"' : "") + ">" + inner + "</td>";
+  }).join("");
+}
+function renderSummary(st){
+  const fps = state.fps, g = st.g, den = st.denAll;
+  const doneR = pct(g.done + g.na, den);
+  const progR = den ? Math.round(st.progAll / (den * 100) * 100) : 0;
+  const gseg = [
+    {c:"done", w:pct(g.done, den)}, {c:"na", w:pct(g.na, den)},
+    {c:"wip", w:pct(g.wip, den)},   {c:"rt", w:pct(g.rt, den)}
+  ];
+  let h = '<div class="totline">' +
+    "総カット数 <b>" + st.live + "</b>" + (st.skipped ? "（欠番 " + st.skipped + "）" : "") + "　" +
+    "総尺 <b>" + fmtLong(st.total, fps) + "</b>（" + st.total + "コマ）　" +
+    "完成率 <b>" + doneR + "%</b>　進捗率 <b>" + progR + "%</b> " +
+    bar(gseg, "完成 " + g.done + "／不必要 " + g.na + "／着手中 " + g.wip + "／再 " + g.rt + "／未着手 " + g.todo) + "</div>" +
+    '<div class="sumnote">緑＝完成　グレー＝不必要　黄＝着手中　赤＝再（リテイク）　白＝未着手　／　「不必要」は「完成」と同等として率に含めています。欠番のカットは集計対象外です。</div>';
+
+  const stCols = state.cols.filter(c => c.type === "status");
+  if (stCols.length){
+    h += "<table class='sumtbl'><thead><tr><th>工程</th><th>未着手</th><th>着手中</th><th>完成</th><th>不必要</th><th>完成率／進捗率</th></tr></thead><tbody>";
+    stCols.forEach(c => {
+      const p = st.per[c.id];
+      const d = pct(p.done + p.na, p.den);
+      const pr = p.den ? Math.round(p.prog / (p.den * 100) * 100) : 0;
+      h += "<tr><td class='l'>" + esc(c.name) + "</td><td>" + p.todo + "</td><td>" + p.wip + "</td><td>" +
+           p.done + "</td><td>" + p.na + "</td><td>" + d + "% / " + pr + "% " +
+           bar([{c:"done", w:pct(p.done, p.den)}, {c:"na", w:pct(p.na, p.den)}, {c:"wip", w:pct(p.wip, p.den)}],
+               "完成 " + d + "%（不必要含む）／進捗 " + pr + "%") + "</td></tr>";
+    });
+    h += "</tbody></table>";
+  }
+  const mkCols = state.cols.filter(c => c.type === "mark");
+  if (mkCols.length){
+    h += "<table class='sumtbl'><thead><tr><th>列</th><th>未</th><th>進</th><th>完</th><th>再</th><th>完了率／進捗率</th></tr></thead><tbody>";
+    mkCols.forEach(c => {
+      const p = st.per[c.id];
+      const d = pct(p.done, p.den);
+      const pr = p.den ? Math.round(p.prog / (p.den * 100) * 100) : 0;
+      h += "<tr><td class='l'>" + esc(c.name) + "</td><td>" + p["未"] + "</td><td>" + p["進"] + "</td><td>" +
+           p["完"] + "</td><td>" + p["再"] + "</td><td>" + d + "% / " + pr + "% " +
+           bar([{c:"done", w:pct(p.done, p.den)}, {c:"wip", w:pct(p.wip, p.den)}, {c:"rt", w:pct(p.rt, p.den)}],
+               "完了 " + d + "%／進捗 " + pr + "%") + "</td></tr>";
+    });
+    h += "</tbody></table>";
+  }
+  $("sumbody").innerHTML = h;
+}
+function refreshDerived(){
+  const st = stats();
+  renderFoot(st);
+  renderSummary(st);
+  applyFilter();
+}
+
+/* ===================== 絞り込み ===================== */
+function renderFilterOptions(){
+  const sel = $("f-filter"), cur = sel.value;
+  let h = '<option value="">全カットを表示</option>';
+  const prog = state.cols.filter(c => c.type === "status" || c.type === "mark");
+  if (prog.length) h += '<option value="unfinished">未完成のカットのみ</option>';
+  if (state.cuts.some(c => c.skip)) h += '<option value="kuban">欠番のみ</option>';
+  prog.forEach(c => h += '<option value="pg:' + c.id + '">' + esc(c.name) + " が未完了</option>");
+  sel.innerHTML = h;
+  sel.value = [...sel.options].some(o => o.value === cur) ? cur : "";
+}
+function incomplete(c, v){ return progressOf(c, v).done !== 1; }
+function applyFilter(){
+  const q = $("f-search").value.trim().toLowerCase();
+  const f = $("f-filter").value;
+  const prog = state.cols.filter(c => c.type === "status" || c.type === "mark");
+  let shown = 0;
+  [...$("body").rows].forEach(tr => {
+    if (tr.dataset.i === undefined) return;
+    const cut = state.cuts[+tr.dataset.i];
+    let ok = true;
+    if (f === "kuban") ok = !!cut.skip;
+    else if (f === "unfinished") ok = !cut.skip && prog.some(c => incomplete(c, cut.cells[c.id]));
+    else if (f.startsWith("pg:")){
+      const c = state.cols.find(x => x.id === f.slice(3));
+      ok = !!c && !cut.skip && incomplete(c, cut.cells[c.id]);
+    }
+    if (ok && q){
+      const hay = state.cols.filter(c => c.type === "text").map(c => cut.cells[c.id] || "").join(" ").toLowerCase();
+      ok = hay.includes(q);
+    }
+    tr.style.display = ok ? "" : "none";
+    tr.classList.toggle("hit", !!(ok && q));
+    if (ok) shown++;
+  });
+  $("f-count").textContent = (q || f) ? shown + " / " + state.cuts.length + " カット" : "";
+  const onId = f.startsWith("pg:") ? f.slice(3) : "";
+  document.querySelectorAll("#head th").forEach(th => th.classList.toggle("on", th.dataset.id === onId));
+}
+
+/* ===================== 履歴・保存 ===================== */
+function takeSnap(){ snap = JSON.stringify(state); }
+function commit(prev){
+  const before = prev ?? snap;
+  if (before && before !== JSON.stringify(state)){
+    undoStack.push(before);
+    if (undoStack.length > 100) undoStack.shift();
+    redoStack.length = 0;
+  }
+  snap = null; scheduleSave(); updateButtons();
+}
+function edit(fn){
+  const before = JSON.stringify(state);
+  fn(); sanitizePins(); commit(before); render();
+}
+function undo(){ if (!undoStack.length) return; redoStack.push(JSON.stringify(state)); state = JSON.parse(undoStack.pop()); syncFields(); render(); scheduleSave(); }
+function redo(){ if (!redoStack.length) return; undoStack.push(JSON.stringify(state)); state = JSON.parse(redoStack.pop()); syncFields(); render(); scheduleSave(); }
+function updateButtons(){ $("b-undo").disabled = !undoStack.length; $("b-redo").disabled = !redoStack.length; }
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e){} }, 500);
+}
+function flushSave(){
+  clearTimeout(saveTimer);
+  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e){}
+}
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("on"), 2200);
+}
+function stamp(){ const d = new Date(), p = n => String(n).padStart(2, "0");
+  return d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + "_" + p(d.getHours()) + p(d.getMinutes()); }
+function download(name, blob){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+function baseName(){ return ((state.title || "香盤表") + (state.ep ? "_" + state.ep : "")).replace(/[\\/:*?"<>|]/g, "_"); }
+function exportJSON(){
+  state.version = APP_VER;
+  download(baseName() + "_" + stamp() + ".json", new Blob([JSON.stringify(state, null, 2)], {type:"application/json"}));
+  toast("JSON を書き出しました");
+}
+function cellText(cut, c){
+  const v = cut.cells[c.id];
+  if (c.type === "dur") return fmtDur(v, state.fps);
+  if (c.type === "status"){
+    const k = stKey(v), p = stPct(v);
+    return (k === "wip" && p !== null) ? "着手中 " + p + "%" : ST_LABEL[k];
+  }
+  if (c.type === "mark") return mkKey(v);
+  return v || "";
+}
+function exportCSV(){
+  const q = v => { v = String(v ?? ""); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const cols = state.cols.filter(c => c.type !== "seq");
+  const lines = [["連番", ...cols.map(c => c.name)].map(q).join(",")];
+  let n = 0;
+  state.cuts.forEach(cut => lines.push([cut.skip ? "欠" : String(++n), ...cols.map(c => cellText(cut, c))].map(q).join(",")));
+  const st = stats();
+  lines.push("");
+  lines.push([st.live + "C", ...cols.map(c => {
+    if (c.type === "dur") return fmtDur(st.total, state.fps);
+    if (c.type === "status" || c.type === "mark"){
+      const p = st.per[c.id];
+      return p.den ? "完成 " + (p.done + p.na) + "/" + p.den : "";
+    }
+    return "";
+  })].map(q).join(","));
+  download(baseName() + "_" + stamp() + ".csv", new Blob(["\uFEFF" + lines.join("\r\n")], {type:"text/csv;charset=utf-8"}));
+  toast("CSV を書き出しました");
+}
+
+/* ===================== Excel（.xlsx）書き出し ===================== */
+let CRC_T = null;
+function crc32(u8){
+  if (!CRC_T){
+    CRC_T = new Uint32Array(256);
+    for (let i = 0; i < 256; i++){ let c = i; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); CRC_T[i] = c >>> 0; }
+  }
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 255] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function zipStore(files){
+  const enc = new TextEncoder();
+  const u16 = n => [n & 255, (n >> 8) & 255];
+  const u32 = n => [n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255];
+  const parts = [], central = [];
+  let offset = 0, cdSize = 0;
+  files.forEach(f => {
+    const name = enc.encode(f.name), data = enc.encode(f.text), crc = crc32(data);
+    const lh = [0x50,0x4b,0x03,0x04, ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0),
+                ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0)];
+    parts.push(new Uint8Array(lh), name, data);
+    const cd = [0x50,0x4b,0x01,0x02, ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0),
+                ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length),
+                ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset)];
+    central.push(new Uint8Array(cd), name);
+    offset += 30 + name.length + data.length;
+    cdSize += 46 + name.length;
+  });
+  const eocd = [0x50,0x4b,0x05,0x06, ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length),
+                ...u32(cdSize), ...u32(offset), ...u16(0)];
+  return new Blob([...parts, ...central, new Uint8Array(eocd)],
+                  {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+const xesc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[c]));
+function colName(n){ let s = ""; n++; while (n > 0){ const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = (n - m - 1) / 26; } return s; }
+function sheetXML(rows, opt){
+  opt = opt || {};
+  const cols = opt.widths ? "<cols>" + opt.widths.map((w, i) =>
+    '<col min="' + (i+1) + '" max="' + (i+1) + '" width="' + w + '" customWidth="1"/>').join("") + "</cols>" : "";
+  let pane = "";
+  if (opt.freeze){
+    const [x, y] = opt.freeze;
+    pane = '<pane' + (x ? ' xSplit="' + x + '"' : "") + (y ? ' ySplit="' + y + '"' : "") +
+           ' topLeftCell="' + colName(x) + (y + 1) + '" activePane="' + (x ? "bottomRight" : "bottomLeft") + '" state="frozen"/>';
+  }
+  const body = rows.map((r, ri) => {
+    const cells = r.map((c, ci) => {
+      if (c === null || c === undefined) return "";
+      const ref = colName(ci) + (ri + 1), s = c.s ? ' s="' + c.s + '"' : "";
+      if (c.n !== undefined && c.n !== null) return '<c r="' + ref + '"' + s + "><v>" + c.n + "</v></c>";
+      if (c.v === "" || c.v === undefined || c.v === null) return '<c r="' + ref + '"' + s + "/>";
+      return '<c r="' + ref + '"' + s + ' t="inlineStr"><is><t xml:space="preserve">' + xesc(c.v) + "</t></is></c>";
+    }).join("");
+    return '<row r="' + (ri + 1) + '">' + cells + "</row>";
+  }).join("");
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<sheetViews><sheetView workbookViewId="0">' + pane + "</sheetView></sheetViews>" +
+    '<sheetFormatPr defaultRowHeight="18"/>' + cols + "<sheetData>" + body + "</sheetData></worksheet>";
+}
+function stylesXML(){
+  const fill = rgb => '<fill><patternFill patternType="solid"><fgColor rgb="' + rgb + '"/><bgColor indexed="64"/></patternFill></fill>';
+  const bd = '<border><left style="thin"><color rgb="FFA9B8BF"/></left><right style="thin"><color rgb="FFA9B8BF"/></right>' +
+             '<top style="thin"><color rgb="FFA9B8BF"/></top><bottom style="thin"><color rgb="FFA9B8BF"/></bottom><diagonal/></border>';
+  const xf = (font, fl, al) => '<xf numFmtId="0" fontId="' + font + '" fillId="' + fl + '" borderId="1" xfId="0" ' +
+        'applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment ' + al + "/></xf>";
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+  '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+  '<fonts count="4">' +
+    '<font><sz val="10"/><name val="Meiryo"/></font>' +
+    '<font><b/><sz val="10"/><name val="Meiryo"/></font>' +
+    '<font><sz val="10"/><color rgb="FF6D7C84"/><name val="Meiryo"/></font>' +
+    '<font><b/><sz val="13"/><name val="Meiryo"/></font>' +
+  "</fonts>" +
+  '<fills count="8"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
+    fill("FFD3DEE2") + fill("FFF8DD93") + fill("FFB9E0C4") + fill("FFD5DDE0") + fill("FFF6C9C2") + fill("FFC6D0D5") +
+  "</fills>" +
+  '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>' + bd + "</borders>" +
+  '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+  '<cellXfs count="12">' +
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+    '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+    xf(1, 2, 'horizontal="center" vertical="center" wrapText="1"') +
+    xf(0, 0, 'vertical="center" wrapText="1"') +
+    xf(0, 0, 'horizontal="center" vertical="center"') +
+    xf(0, 3, 'horizontal="center" vertical="center"') +
+    xf(0, 4, 'horizontal="center" vertical="center"') +
+    xf(0, 5, 'horizontal="center" vertical="center"') +
+    xf(0, 6, 'horizontal="center" vertical="center"') +
+    xf(2, 7, 'vertical="center" wrapText="1"') +
+    xf(2, 7, 'horizontal="center" vertical="center"') +
+    xf(1, 2, 'horizontal="center" vertical="center"') +
+  "</cellXfs>" +
+  '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+  "</styleSheet>";
+}
+function styleFor(c, cut){
+  if (cut.skip) return (c.type === "text") ? 9 : 10;
+  if (c.type === "text") return 3;
+  if (c.type === "status"){
+    const k = stKey(cut.cells[c.id]);
+    return k === "wip" ? 5 : k === "done" ? 6 : k === "na" ? 7 : 4;
+  }
+  if (c.type === "mark"){
+    const k = mkKey(cut.cells[c.id]);
+    return k === "進" ? 5 : k === "完" ? 6 : k === "再" ? 8 : 4;
+  }
+  return 4;
+}
+function exportXLSX(){
+  const st = stats(), fps = state.fps;
+  const cols = state.cols.filter(c => c.type !== "seq");
+  const rows = [];
+  rows.push([{v:(state.title || "香盤表") + (state.ep ? "　" + state.ep : "") +
+    "　　" + st.live + "カット" + (st.skipped ? "（欠番 " + st.skipped + "）" : "") +
+    "　総尺 " + fmtLong(st.total, fps) + "　" + fps + "fps　出力 " + new Date().toLocaleString("ja-JP"), s:1}]);
+  rows.push([{v:"連番", s:2}, ...cols.map(c => ({v:c.name, s:2}))]);
+  let n = 0;
+  state.cuts.forEach(cut => {
+    const seq = cut.skip ? {v:"欠", s:10} : {n:++n, s:4};
+    rows.push([seq, ...cols.map(c => ({v:cellText(cut, c), s:styleFor(c, cut)}))]);
+  });
+  rows.push([{v:st.live + "C", s:11}, ...cols.map(c => {
+    if (c.type === "dur") return {v:fmtDur(st.total, fps), s:11};
+    if (c.type === "status" || c.type === "mark"){
+      const p = st.per[c.id];
+      return {v:p.den ? (p.done + p.na) + "/" + p.den : "", s:11};
+    }
+    return {v:"", s:11};
+  })]);
+  const widths = [6, ...cols.map(c => Math.max(5, Math.round(c.w / 7)))];
+  const sheet1 = sheetXML(rows, {widths, freeze:[2, 2]});
+
+  const g = st.g, den = st.denAll;
+  const doneR = pct(g.done + g.na, den);
+  const progR = den ? Math.round(st.progAll / (den * 100) * 100) : 0;
+  const s2 = [];
+  s2.push([{v:"集計　" + (state.title || "") + " " + state.ep, s:1}]);
+  s2.push([]);
+  [["総カット数", st.live + " カット"], ["欠番", st.skipped + " カット"],
+   ["総尺", fmtLong(st.total, fps) + "（" + st.total + "コマ）"],
+   ["完成率（不必要含む）", doneR + " %"], ["進捗率", progR + " %"]]
+    .forEach(r => s2.push([{v:r[0], s:2}, {v:r[1], s:3}]));
+  const stCols = state.cols.filter(c => c.type === "status");
+  if (stCols.length){
+    s2.push([]);
+    s2.push([{v:"工程", s:2},{v:"未着手", s:2},{v:"着手中", s:2},{v:"完成", s:2},{v:"不必要", s:2},{v:"完成率", s:2},{v:"進捗率", s:2}]);
+    stCols.forEach(c => {
+      const p = st.per[c.id];
+      s2.push([{v:c.name, s:3}, {n:p.todo, s:4}, {n:p.wip, s:4}, {n:p.done, s:4}, {n:p.na, s:4},
+        {v:pct(p.done + p.na, p.den) + "%", s:4},
+        {v:(p.den ? Math.round(p.prog / (p.den * 100) * 100) : 0) + "%", s:4}]);
+    });
+  }
+  const mkCols = state.cols.filter(c => c.type === "mark");
+  if (mkCols.length){
+    s2.push([]);
+    s2.push([{v:"列", s:2},{v:"未", s:2},{v:"進", s:2},{v:"完", s:2},{v:"再", s:2},{v:"完了率", s:2},{v:"進捗率", s:2}]);
+    mkCols.forEach(c => {
+      const p = st.per[c.id];
+      s2.push([{v:c.name, s:3}, {n:p["未"], s:4}, {n:p["進"], s:4}, {n:p["完"], s:4}, {n:p["再"], s:4},
+        {v:pct(p.done, p.den) + "%", s:4},
+        {v:(p.den ? Math.round(p.prog / (p.den * 100) * 100) : 0) + "%", s:4}]);
+    });
+  }
+  const sheet2 = sheetXML(s2, {widths:[20, 10, 10, 10, 10, 10, 10]});
+
+  const R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const files = [
+    {name:"[Content_Types].xml", text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+      '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'},
+    {name:"_rels/.rels", text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="' + R + '/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+    {name:"xl/workbook.xml", text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="' + R + '">' +
+      '<sheets><sheet name="香盤表" sheetId="1" r:id="rId1"/><sheet name="集計" sheetId="2" r:id="rId2"/></sheets></workbook>'},
+    {name:"xl/_rels/workbook.xml.rels", text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="' + R + '/worksheet" Target="worksheets/sheet1.xml"/>' +
+      '<Relationship Id="rId2" Type="' + R + '/worksheet" Target="worksheets/sheet2.xml"/>' +
+      '<Relationship Id="rId3" Type="' + R + '/styles" Target="styles.xml"/></Relationships>'},
+    {name:"xl/styles.xml", text:stylesXML()},
+    {name:"xl/worksheets/sheet1.xml", text:sheet1},
+    {name:"xl/worksheets/sheet2.xml", text:sheet2}
+  ];
+  try {
+    download(baseName() + "_" + stamp() + ".xlsx", zipStore(files));
+    toast("Excel を書き出しました");
+  } catch(e){
+    alert("Excel の書き出しに失敗しました。CSV をお試しください。");
+  }
+}
+
+/* ===================== 操作 ===================== */
+function addCut(at){
+  edit(() => {
+    const i = at ?? state.cuts.length;
+    const noCol = noColumn();
+    const prev = state.cuts[i - 1];
+    const c = {id:uid(), cells:{}, skip:false};
+    if (noCol) c.cells[noCol.id] = prev ? String((parseInt(prev.cells[noCol.id], 10) || i) + 1) : "1";
+    state.cuts.splice(i, 0, c);
+  });
+}
+function appendCuts(texts, colId){
+  if (!texts.length) return;
+  edit(() => {
+    const noCol = noColumn();
+    texts.forEach(t => {
+      const c = {id:uid(), cells:{}, skip:false};
+      if (noCol){
+        const last = state.cuts[state.cuts.length - 1];
+        c.cells[noCol.id] = last ? String((parseInt(last.cells[noCol.id], 10) || state.cuts.length) + 1) : "1";
+      }
+      if (colId) c.cells[colId] = t;
+      state.cuts.push(c);
+    });
+  });
+  $("wrap").scrollTop = $("wrap").scrollHeight;
+}
+function renumber(){
+  const noCol = noColumn();
+  if (!noCol) return alert("「カットNo」という名前のテキスト列が見つかりません。");
+  if (!confirm("「" + noCol.name + "」を 1 から順に振り直します。\n欠番のカットにも番号を割り当てるので、番号は詰まりません。")) return;
+  edit(() => state.cuts.forEach((c, i) => c.cells[noCol.id] = String(i + 1)));
+  toast("番号を振り直しました");
+}
+function move(arr, i, d){
+  const j = i + d;
+  if (j < 0 || j >= arr.length) return;
+  [arr[i], arr[j]] = [arr[j], arr[i]];
+}
+function visibleIndexes(){
+  return [...$("body").rows].filter(tr => tr.dataset.i !== undefined && tr.style.display !== "none").map(tr => +tr.dataset.i);
+}
+
+/* ===================== クイック入力 ===================== */
+function textCols(){ return state.cols.filter(c => c.type === "text"); }
+function renderQaCols(){
+  const sel = $("qa-col"), tc = textCols();
+  if (!tc.length){ sel.innerHTML = '<option value="">テキスト列なし</option>'; qaColId = null; return; }
+  sel.innerHTML = tc.map(c => '<option value="' + c.id + '">' + esc(c.name) + "</option>").join("");
+  if (!tc.some(c => c.id === qaColId)) qaColId = (tc.find(c => /内容/.test(c.name)) || tc.find(c => !/カットNo/.test(c.name)) || tc[0]).id;
+  sel.value = qaColId;
+  $("qa-text").placeholder = "ここに入力して Enter で「" + (tc.find(c => c.id === qaColId)?.name || "") + "」に1カット追加";
+}
+function quickAdd(){
+  const t = $("qa-text").value.trim();
+  if (!t) return;
+  appendCuts([t], qaColId);
+  $("qa-text").value = "";
+  $("qa-text").focus();
+}
+
+/* ===================== メニュー ===================== */
+let menuEl = null;
+function closeMenu(){ menuEl?.remove(); menuEl = null; }
+function openMenu(anchor, items){
+  closeMenu();
+  const m = document.createElement("div");
+  m.className = "popmenu";
+  items.forEach(it => {
+    if (it.sep){ const d = document.createElement("div"); d.className = "sep"; m.appendChild(d); return; }
+    if (it.ttl){ const d = document.createElement("div"); d.className = "ttl"; d.textContent = it.ttl; m.appendChild(d); return; }
+    if (it.chips){
+      const w = document.createElement("div"); w.className = "chips";
+      it.chips.forEach(ch => {
+        const b = document.createElement("button");
+        b.textContent = ch.label;
+        if (ch.cur) b.classList.add("cur");
+        if (ch.free) b.classList.add("free");
+        b.onclick = () => { closeMenu(); ch.fn(); };
+        w.appendChild(b);
+      });
+      m.appendChild(w); return;
+    }
+    const b = document.createElement("button");
+    if (it.sw){ b.className = "sw"; b.innerHTML = '<em class="' + it.sw + '"></em>' + esc(it.label); }
+    else b.textContent = it.label;
+    if (it.danger) b.classList.add("danger");
+    if (it.cur) b.classList.add("cur");
+    if (it.off) b.disabled = true;
+    b.onclick = () => { closeMenu(); it.fn(); };
+    m.appendChild(b);
+  });
+  document.body.appendChild(m);
+  menuEl = m;
+  const r = anchor.getBoundingClientRect(), mr = m.getBoundingClientRect();
+  let left = Math.min(r.left, innerWidth - mr.width - 8);
+  let top = r.bottom + 4;
+  if (top + mr.height > innerHeight - 8) top = Math.max(8, r.top - mr.height - 4);
+  m.style.left = Math.max(8, left) + "px";
+  m.style.top = top + "px";
+}
+document.addEventListener("pointerdown", e => { if (menuEl && !menuEl.contains(e.target)) closeMenu(); }, true);
+
+function statusMenu(anchor, cur, fn, title){
+  const k = stKey(cur), p = stPct(cur);
+  const chips = [];
+  for (let i = 10; i <= 90; i += 10) chips.push({label:i + "%", cur:(k === "wip" && p === i), fn:() => fn("wip:" + i)});
+  chips.push({label:"％を入力…", free:true, fn:() => {
+    const v = prompt("進捗パーセント（0〜100）", p === null ? "" : String(p));
+    if (v === null) return;
+    const n = Math.max(0, Math.min(100, parseInt(normNum(v), 10)));
+    fn(isNaN(n) ? "wip" : "wip:" + n);
+  }});
+  openMenu(anchor, [
+    {ttl:title || "進行状況"},
+    {label:"未着手", sw:"todo", cur:k === "", fn:() => fn("")},
+    {label:"着手中（％なし）", sw:"wip", cur:(k === "wip" && p === null), fn:() => fn("wip")},
+    {chips},
+    {label:"完成", sw:"done", cur:k === "done", fn:() => fn("done")},
+    {label:"不必要", sw:"na", cur:k === "na", fn:() => fn("na")}
+  ]);
+}
+function rowMenu(btn, i){
+  const cut = state.cuts[i];
+  const multi = selRows.size > 1;
+  openMenu(btn, [
+    {label:"上に挿入", fn:() => addCut(i)},
+    {label:"下に挿入", fn:() => addCut(i + 1)},
+    {label:"このカットを複製", fn:() => edit(() => { const c = clone(cut); c.id = uid(); state.cuts.splice(i + 1, 0, c); })},
+    {sep:true},
+    {label:"上へ移動", off:i === 0, fn:() => edit(() => move(state.cuts, i, -1))},
+    {label:"下へ移動", off:i === state.cuts.length - 1, fn:() => edit(() => move(state.cuts, i, 1))},
+    {sep:true},
+    {label:cut.skip ? "欠番を解除" : "このカットを欠番にする", fn:() => {
+      edit(() => cut.skip = !cut.skip);
+      toast(cut.skip ? "欠番にしました（集計から除外）" : "欠番を解除しました");
+    }},
+    {sep:true},
+    {label:multi ? "選択中の " + selRows.size + " カットを削除" : "このカットを削除", danger:true, fn:() => {
+      if (multi) deleteSelected();
+      else edit(() => state.cuts.splice(i, 1));
+    }}
+  ]);
+}
+function colMenu(th, cid){
+  const i = state.cols.findIndex(c => c.id === cid);
+  const c = state.cols[i];
+  const items = [{ttl:(c.name || "連番") + "（" + TYPE_LABEL[c.type] + "）"}];
+  if (c.type !== "seq") items.push({label:"列名を変更", fn:() => {
+    const n = prompt("列名", c.name);
+    if (n !== null && n.trim()) edit(() => c.name = n.trim());
+  }});
+  items.push({label:c.vert ? "見出しを横書きに" : "見出しを縦書きに", fn:() => edit(() => c.vert = !c.vert)});
+  items.push({sep:true});
+  items.push({label:"左へ移動", off:i <= 1, fn:() => edit(() => move(state.cols, i, -1))});
+  items.push({label:"右へ移動", off:i === state.cols.length - 1 || c.type === "seq", fn:() => edit(() => move(state.cols, i, 1))});
+  items.push({label:c.pinned ? "左端固定を解除" : "左端に固定", off:c.type === "seq", fn:() => edit(() => c.pinned = !c.pinned)});
+  items.push({label:"幅を既定に戻す", fn:() => edit(() => c.w = DEF_W[c.type])});
+  items.push({sep:true});
+  items.push({label:"この列で並べ替え ▲", fn:() => setSort(c.id, 1)});
+  items.push({label:"この列で並べ替え ▼", fn:() => setSort(c.id, -1)});
+  if (sortSpec) items.push({label:"並べ替えを解除", fn:() => setSort(null)});
+  if (c.type === "status"){
+    items.push({sep:true});
+    items.push({label:"表示中のカットを一括設定…", fn:() => statusMenu(th, null, k => {
+      edit(() => visibleIndexes().forEach(n => {
+        if (state.cuts[n].skip) return;
+        if (k) state.cuts[n].cells[c.id] = k; else delete state.cuts[n].cells[c.id];
+      }));
+    }, "表示中のカットを…")});
+  } else if (c.type === "mark"){
+    items.push({ttl:"表示中のカットを一括設定"});
+    MARKS.forEach(m => items.push({label:m + "：" + MARK_DESC[m], sw:MARK_CLS[m], fn:() =>
+      edit(() => visibleIndexes().forEach(n => { if (!state.cuts[n].skip) state.cuts[n].cells[c.id] = m; }))}));
+  }
+  if (c.type !== "seq"){
+    items.push({sep:true});
+    items.push({label:"この列を削除", danger:true, fn:() => {
+      if (!confirm("「" + c.name + "」列を削除します。この列の入力内容もすべて消えます。")) return;
+      edit(() => { state.cols.splice(i, 1); state.cuts.forEach(cut => delete cut.cells[cid]); });
+    }});
+  }
+  openMenu(th, items);
+}
+
+/* ===================== ダイアログ ===================== */
+function openAddCol(){
+  const sel = $("nc-pos");
+  sel.innerHTML = '<option value="-1">末尾に追加</option>' +
+    state.cols.map((c, i) => i === 0 ? "" : '<option value="' + i + '">「' + esc(c.name) + "」の前</option>").join("");
+  $("nc-name").value = "";
+  document.querySelector('input[name=nctype][value=status]').checked = true;
+  updateColHint();
+  $("dlg-col").showModal();
+  setTimeout(() => $("nc-name").focus(), 30);
+}
+function updateColHint(){
+  const t = document.querySelector("input[name=nctype]:checked").value;
+  $("nc-hint").textContent = {
+    status:"クリックで 未着手／着手中／完成／不必要 を選ぶ列です。着手中は進捗パーセントも指定できます。",
+    mark:"クリックのたびに 未 → 進 → 完 → 再 が切り替わる、幅の狭い1文字表示の列です。",
+    text:"自由に文字を入力できる列です。担当者名やメモなどに。",
+    dur:"「3+12」のように秒＋コマで入力する列です。合計尺が自動計算されます。",
+    image:"画像を貼り付ける列です。セルをクリックして選ぶか、画像ファイルを直接ドロップできます。"
+  }[t] || "";
+}
+$("nc-types").addEventListener("change", updateColHint);
+$("nc-cancel").onclick = () => $("dlg-col").close();
+$("nc-ok").onclick = () => {
+  const name = $("nc-name").value.trim();
+  if (!name){ $("nc-name").focus(); return; }
+  const type = document.querySelector("input[name=nctype]:checked").value;
+  const pos = +$("nc-pos").value;
+  $("dlg-col").close();
+  edit(() => {
+    const c = col(type, name);
+    if (type === "mark") c.vert = true;
+    if (pos < 0) state.cols.push(c); else state.cols.splice(Math.max(1, pos), 0, c);
+  });
+};
+guardEnter($("nc-name"), () => $("nc-ok").click());
+
+$("qa-bulk").onclick = () => {
+  const name = textCols().find(c => c.id === qaColId)?.name || "（列なし）";
+  $("bulk-hint").textContent = "1行につき1カットを末尾に追加します。入力先の列：「" + name + "」　空行は無視されます。";
+  $("bulk-text").value = "";
+  $("dlg-bulk").showModal();
+  setTimeout(() => $("bulk-text").focus(), 30);
+};
+$("bulk-cancel").onclick = () => $("dlg-bulk").close();
+$("bulk-ok").onclick = () => {
+  const lines = $("bulk-text").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  $("dlg-bulk").close();
+  if (!lines.length) return;
+  appendCuts(lines, qaColId);
+  toast(lines.length + " カット追加しました");
+};
+
+/* ===================== 表のイベント ===================== */
+$("body").addEventListener("compositionstart", () => { bodyComposing = true; });
+$("body").addEventListener("compositionend", () => { bodyComposing = false; bodyCompEnd = Date.now(); });
+$("body").addEventListener("click", e => {
+  const btn = e.target.closest(".rowbtn");
+  if (btn){
+    if (suppressRowClick) return;
+    const i = +btn.closest("tr").dataset.i;
+    if (e.shiftKey && lastSel !== null){
+      const a = Math.min(lastSel, i), b = Math.max(lastSel, i);
+      for (let k = a; k <= b; k++) selRows.add(k);
+      paintSelection();
+    } else if (e.metaKey || e.ctrlKey){
+      if (selRows.has(i)) selRows.delete(i); else selRows.add(i);
+      lastSel = i; paintSelection();
+    } else {
+      selRows = new Set([i]); lastSel = i; paintSelection();
+      rowMenu(btn, i);
+    }
+    return;
+  }
+  const td = e.target.closest("td.t-mark, td.t-status");
+  if (!td) return;
+  const i = +td.closest("tr").dataset.i, cut = state.cuts[i], cid = td.dataset.cid;
+  if (cut.skip) return;
+  if (td.classList.contains("t-mark")){
+    const cur = MARKS.indexOf(mkKey(cut.cells[cid]));
+    const next = MARKS[(cur + (e.shiftKey ? MARKS.length - 1 : 1)) % MARKS.length];
+    const before = JSON.stringify(state);
+    cut.cells[cid] = next;
+    td.dataset.v = next; td.querySelector(".v").textContent = next;
+    commit(before); refreshDerived();
+  } else {
+    statusMenu(td, cut.cells[cid], k => {
+      const before = JSON.stringify(state);
+      if (k) cut.cells[cid] = k; else delete cut.cells[cid];
+      commit(before);
+      const pin = pinIndex(), c = state.cols.find(x => x.id === cid);
+      td.outerHTML = statusCellHTML(c, cut.cells[cid], cellCls(c, pin), pinAttr(c, pin));
+      refreshDerived();
+    });
+  }
+});
+$("body").addEventListener("focusin",  e => { if (e.target.matches("input")){ takeSnap(); clearSelection(); } });
+$("body").addEventListener("focusout", e => { if (e.target.matches("input")) commit(); });
+$("body").addEventListener("input", e => {
+  const inp = e.target;
+  if (!inp.matches("input[data-cid]")) return;
+  const cut = state.cuts[+inp.closest("tr").dataset.i];
+  const c = state.cols.find(x => x.id === inp.dataset.cid);
+  if (!c) return;
+  if (c.type === "dur"){ cut.cells[c.id] = parseDur(inp.value, state.fps); refreshDerived(); }
+  else { cut.cells[c.id] = inp.value; scheduleSave(); }
+});
+$("body").addEventListener("change", e => {
+  const inp = e.target;
+  if (!inp.matches("input[data-cid]")) return;
+  const c = state.cols.find(x => x.id === inp.dataset.cid);
+  if (c && c.type === "dur") inp.value = fmtDur(state.cuts[+inp.closest("tr").dataset.i].cells[c.id], state.fps);
+});
+$("body").addEventListener("keydown", e => {
+  if (e.key !== "Enter" || !e.target.matches("input")) return;
+  e.preventDefault();
+  if (imeBusy(e, bodyComposing, bodyCompEnd)) return;
+  const tr = e.target.closest("tr"), cid = e.target.dataset.cid;
+  const nx = e.shiftKey ? tr.previousElementSibling : tr.nextElementSibling;
+  const t = nx?.querySelector('input[data-cid="' + cid + '"]');
+  if (t){ t.focus(); t.select(); }
+});
+
+/* ===================== 行のドラッグ移動 ===================== */
+let rowDrag = null, suppressRowClick = false;
+function visibleRows(){
+  return [...$("body").rows].filter(tr => tr.dataset.i !== undefined && tr.style.display !== "none");
+}
+function rowDropTarget(y){
+  const rows = visibleRows();
+  for (const tr of rows){
+    const r = tr.getBoundingClientRect();
+    if (y < r.top + r.height / 2) return +tr.dataset.i;
+  }
+  return state.cuts.length;
+}
+function showRowLine(target){
+  const wr = $("wrap").getBoundingClientRect(), rows = visibleRows();
+  const tr = rows.find(t => +t.dataset.i === target);
+  let y;
+  if (tr) y = tr.getBoundingClientRect().top;
+  else y = rows.length ? rows[rows.length - 1].getBoundingClientRect().bottom : wr.top + 1;
+  const line = $("rowline");
+  line.style.display = "block";
+  line.style.top = Math.max(wr.top, Math.min(wr.bottom - 3, y - 1)) + "px";
+  line.style.left = wr.left + "px";
+  line.style.width = wr.width + "px";
+}
+const hideRowLine = () => $("rowline").style.display = "none";
+
+$("body").addEventListener("pointerdown", e => {
+  const btn = e.target.closest(".rowbtn");
+  if (!btn) return;
+  const tr = btn.closest("tr");
+  if (!tr || tr.dataset.i === undefined) return;
+  rowDrag = {mode:"pend", i:+tr.dataset.i, tr, btn, y0:e.clientY, before:JSON.stringify(state)};
+  btn.setPointerCapture(e.pointerId);
+});
+$("body").addEventListener("pointermove", e => {
+  if (!rowDrag) return;
+  if (rowDrag.mode === "pend"){
+    if (Math.abs(e.clientY - rowDrag.y0) < 6) return;
+    if (sortSpec){
+      rowDrag = null;
+      toast("並べ替え中は行を動かせません。「並べ替えなし」に戻してから操作してください");
+      return;
+    }
+    rowDrag.mode = "drag";
+    closeMenu();
+    /* 選択中の行の一部をつかんだ場合は、選択行をまとめて動かす */
+    rowDrag.list = (selRows.size > 1 && selRows.has(rowDrag.i))
+      ? [...selRows].filter(i => i < state.cuts.length).sort((a, b) => a - b)
+      : [rowDrag.i];
+    rowDrag.list.forEach(i => {
+      const t = visibleRows().find(x => +x.dataset.i === i);
+      t?.classList.add("dragrow");
+    });
+  }
+  if (rowDrag.mode === "drag"){
+    const wr = $("wrap").getBoundingClientRect();
+    if (e.clientY < wr.top + 44) $("wrap").scrollTop -= 12;
+    else if (e.clientY > wr.bottom - 44) $("wrap").scrollTop += 12;
+    rowDrag.target = rowDropTarget(e.clientY);
+    showRowLine(rowDrag.target);
+  }
+});
+function endRowDrag(){
+  if (!rowDrag) return;
+  const d = rowDrag; rowDrag = null;
+  if (d.mode !== "drag") return;
+  hideRowLine();
+  [...$("body").rows].forEach(tr => tr.classList.remove("dragrow"));
+  suppressRowClick = true;
+  setTimeout(() => suppressRowClick = false, 40);
+  const list = d.list, to = d.target;
+  /* 動かす必要がない位置なら何もしない */
+  if (list.length === 1 && (to === list[0] || to === list[0] + 1)) return;
+  const set = new Set(list);
+  const items = list.map(i => state.cuts[i]);
+  const below = list.filter(i => i < to).length;
+  const rest = state.cuts.filter((_, i) => !set.has(i));
+  const at = to - below;
+  if (rest.length === state.cuts.length) return;
+  edit(() => { rest.splice(at, 0, ...items); state.cuts = rest; });
+  selRows = new Set(items.map((_, k) => at + k));
+  lastSel = at;
+  paintSelection();
+  toast(items.length > 1 ? items.length + " カットを移動しました" : "カットを移動しました");
+}
+$("body").addEventListener("pointerup", endRowDrag);
+$("body").addEventListener("pointercancel", endRowDrag);
+
+/* ===================== 列見出し ===================== */
+let hdr = null, suppressClick = false;
+function dropTarget(x){
+  const ths = [...$("head").children];
+  for (let i = 1; i < ths.length; i++){
+    const r = ths[i].getBoundingClientRect();
+    if (x < r.left + r.width / 2) return i;
+  }
+  return state.cols.length;
+}
+function showDrop(idx){
+  const line = $("dropline"), ths = [...$("head").children], wr = $("wrap").getBoundingClientRect();
+  const x = idx >= ths.length ? ths[ths.length - 1].getBoundingClientRect().right : ths[idx].getBoundingClientRect().left;
+  line.style.display = "block";
+  line.style.left = Math.max(wr.left, Math.min(wr.right - 3, x - 1)) + "px";
+  line.style.top = wr.top + "px";
+  line.style.height = wr.height + "px";
+}
+const hideDrop = () => $("dropline").style.display = "none";
+
+$("head").addEventListener("pointerdown", e => {
+  const th = e.target.closest("th");
+  if (!th) return;
+  const c = state.cols.find(x => x.id === th.dataset.id);
+  if (!c) return;
+  if (e.target.closest(".rz")){
+    e.preventDefault();
+    const el = e.target.closest(".rz");
+    hdr = {mode:"rz", c, x0:e.clientX, w0:c.w, el, before:JSON.stringify(state)};
+    el.classList.add("act"); el.setPointerCapture(e.pointerId);
+    return;
+  }
+  if (c.type === "seq") return;
+  hdr = {mode:"pend", c, th, x0:e.clientX, before:JSON.stringify(state)};
+  th.setPointerCapture(e.pointerId);
+});
+$("head").addEventListener("pointermove", e => {
+  if (!hdr) return;
+  if (hdr.mode === "rz"){ hdr.c.w = Math.max(30, Math.round(hdr.w0 + (e.clientX - hdr.x0))); applyWidths(); return; }
+  if (hdr.mode === "pend"){
+    if (Math.abs(e.clientX - hdr.x0) < 6) return;
+    hdr.mode = "drag"; hdr.th.classList.add("dragging");
+  }
+  if (hdr.mode === "drag"){
+    const wr = $("wrap").getBoundingClientRect();
+    if (e.clientX < wr.left + 44) $("wrap").scrollLeft -= 14;
+    else if (e.clientX > wr.right - 44) $("wrap").scrollLeft += 14;
+    hdr.target = dropTarget(e.clientX);
+    showDrop(hdr.target);
+  }
+});
+function endHdr(){
+  if (!hdr) return;
+  const h = hdr; hdr = null;
+  if (h.mode === "rz"){ h.el.classList.remove("act"); commit(h.before); updateButtons(); return; }
+  if (h.mode !== "drag") return;
+  h.th.classList.remove("dragging");
+  hideDrop();
+  suppressClick = true;
+  setTimeout(() => suppressClick = false, 30);
+  const from = state.cols.indexOf(h.c), to = h.target;
+  if (to !== from && to !== from + 1){
+    edit(() => { state.cols.splice(from, 1); state.cols.splice(to > from ? to - 1 : to, 0, h.c); });
+    toast("列を移動しました");
+  }
+}
+$("head").addEventListener("pointerup", endHdr);
+$("head").addEventListener("pointercancel", endHdr);
+$("head").addEventListener("dblclick", e => {
+  const h = e.target.closest(".rz");
+  if (!h) return;
+  const c = state.cols.find(x => x.id === h.closest("th").dataset.id);
+  edit(() => c.w = DEF_W[c.type]);
+});
+$("head").addEventListener("click", e => {
+  if (suppressClick || e.target.closest(".rz")) return;
+  const th = e.target.closest("th");
+  if (th) colMenu(th, th.dataset.id);
+});
+
+/* ===================== ツールバー ===================== */
+$("f-title").oninput = e => { state.title = e.target.value; scheduleSave(); };
+$("f-ep").oninput    = e => { state.ep = e.target.value; scheduleSave(); };
+$("f-fps").onchange  = e => {
+  const old = state.fps, nf = +e.target.value;
+  if (!confirm("fps を " + old + " → " + nf + " に変更します。\n各カットの尺はコマ数を保ったまま表示が変わります。")){ e.target.value = old; return; }
+  edit(() => state.fps = nf);
+};
+$("f-search").oninput = applyFilter;
+$("f-filter").onchange = applyFilter;
+$("f-sort").onchange = e => setSort(e.target.value, sortSpec ? sortSpec.dir : 1);
+$("f-sortdir").onclick = () => { if (sortSpec) setSort(sortSpec.colId, -sortSpec.dir); };
+$("f-sortfix").onclick = fixOrder;
+$("qa-col").onchange = e => { qaColId = e.target.value; renderQaCols(); $("qa-text").focus(); };
+$("qa-add").onclick = quickAdd;
+guardEnter($("qa-text"), quickAdd);
+
+$("b-addcut").onclick = $("b-addcut2").onclick = () => {
+  addCut();
+  $("wrap").scrollTop = $("wrap").scrollHeight;
+  const rows = $("body").rows;
+  rows[rows.length - 1]?.querySelector("input")?.focus();
+};
+$("b-addcol").onclick = openAddCol;
+$("b-undo").onclick = undo;
+$("b-redo").onclick = redo;
+$("b-renum").onclick = renumber;
+$("b-save").onclick = exportJSON;
+$("b-csv").onclick  = exportCSV;
+$("b-xlsx").onclick = exportXLSX;
+$("b-print").onclick = () => window.print();
+$("b-help").onclick = () => $("dlg-help").showModal();
+$("b-open").onclick = () => $("f-file").click();
+$("b-new").onclick = () => {
+  if (!confirm("現在の内容を破棄して新規作成します。よろしいですか？")) return;
+  const before = JSON.stringify(state);
+  state = emptyProject();
+  const noCol = noColumn(state.cols);
+  const c = {id:uid(), cells:{}, skip:false};
+  if (noCol) c.cells[noCol.id] = "1";
+  state.cuts = [c];
+  selRows.clear();
+  commit(before); syncFields(); render();
+};
+$("f-file").onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (!Array.isArray(d.cuts)) throw 0;
+      const before = JSON.stringify(state);
+      state = normalize(d);
+      selRows.clear();
+      commit(before); syncFields(); render();
+      toast("読み込みました");
+    } catch(err){ alert("このファイルは香盤表データとして読み込めません。"); }
+  };
+  r.readAsText(file);
+  e.target.value = "";
+};
+document.addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey){
+    const k = e.key.toLowerCase();
+    if (k === "z"){ e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+    if (k === "s"){ e.preventDefault(); exportJSON(); return; }
+    return;
+  }
+  const ae = document.activeElement;
+  const inField = ae && (ae.matches("input, textarea, select") || ae.isContentEditable);
+  if (document.querySelector("dialog[open]")) return;
+  if (e.key === "Escape"){ closeMenu(); clearSelection(); return; }
+  if ((e.key === "Delete" || e.key === "Backspace") && !inField && selRows.size){
+    e.preventDefault(); deleteSelected();
+  }
+});
+
+/* ===================== 読み込み・移行 ===================== */
+const OLD_MARK = {"○":"進", "◎":"進", "△":"未", "声":"未"};
+function normalize(d){ return Array.isArray(d.cols) ? normalizeNew(d) : migrateV1(d); }
+function normalizeNew(d){
+  const s = {version:APP_VER, title:String(d.title || ""), ep:String(d.ep || ""), fps:+d.fps || 24, cols:[], cuts:[]};
+  s.cols = d.cols.map(c => ({
+    id:c.id || uid(),
+    type:TYPE_LABEL[c.type] ? c.type : "text",
+    name:String(c.name || ""),
+    w:Math.max(30, +c.w || DEF_W[c.type] || 120),
+    pinned:!!c.pinned, vert:!!c.vert
+  }));
+  if (!s.cols.some(c => c.type === "seq")) s.cols.unshift(col("seq", "", 40, {pinned:true}));
+  const markIds = s.cols.filter(c => c.type === "mark").map(c => c.id);
+  s.cuts = d.cuts.map(cut => {
+    const cells = (cut.cells && typeof cut.cells === "object") ? Object.assign({}, cut.cells) : {};
+    markIds.forEach(id => { if (OLD_MARK[cells[id]]) cells[id] = OLD_MARK[cells[id]]; });
+    return {id:cut.id || uid(), cells, skip:!!cut.skip};
+  });
+  return s;
+}
+function migrateV1(d){
+  const cols = [col("seq", "", 40, {pinned:true})];
+  const cNo = col("text", "カットNo", 76, {pinned:true}); cols.push(cNo);
+  const cSc = col("text", "シーン", 70); cols.push(cSc);
+  const cBg = col("text", "BG", 74); cols.push(cBg);
+  const cDu = col("dur", "尺", 66); cols.push(cDu);
+  const cCt = col("text", "内容", 264); cols.push(cCt);
+  cols.push(...(d.chars || []).map(ch => Object.assign(col("mark", String(ch.name || ""), 34, {vert:true}), {id:ch.id || uid()})));
+  const cNt = col("text", "備考", 180); cols.push(cNt);
+  const cuts = (d.cuts || []).map((c, i) => {
+    const cells = {};
+    cells[cNo.id] = String(c.no ?? i + 1);
+    cells[cSc.id] = String(c.scene || "");
+    cells[cBg.id] = String(c.bg || "");
+    cells[cDu.id] = +c.dur || 0;
+    cells[cCt.id] = String(c.content || "");
+    cells[cNt.id] = String(c.note || "");
+    Object.entries(c.marks || {}).forEach(([k, v]) => { if (v) cells[k] = OLD_MARK[v] || "未"; });
+    return {id:c.id || uid(), cells, skip:false};
+  });
+  return {version:APP_VER, title:String(d.title || ""), ep:String(d.ep || ""), fps:+d.fps || 24, cols, cuts};
+}
+function syncFields(){
+  $("f-title").value = state.title;
+  $("f-ep").value = state.ep;
+  $("f-fps").value = state.fps;
+}
+/* ===================== PWA（Service Worker） ===================== */
+(function pwa(){
+  if (!("serviceWorker" in navigator)) return;
+  const hadController = !!navigator.serviceWorker.controller;
+  let waitingWorker = null, reloading = false;
+
+  function showUpdate(w){
+    waitingWorker = w;
+    $("updbar").hidden = false;
+  }
+  $("upd-now").onclick = () => {
+    $("updbar").hidden = true;
+    flushSave();
+    if (waitingWorker) waitingWorker.postMessage({type:"SKIP_WAITING"});
+    else location.reload();
+  };
+  $("upd-later").onclick = () => { $("updbar").hidden = true; };
+
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController || reloading) return;   /* 初回インストール時は再読み込みしない */
+    reloading = true;
+    flushSave();
+    location.reload();
+  });
+
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").then(reg => {
+      if (reg.waiting && hadController) showUpdate(reg.waiting);
+      reg.addEventListener("updatefound", () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener("statechange", () => {
+          if (nw.state === "installed" && navigator.serviceWorker.controller) showUpdate(nw);
+        });
+      });
+      /* 起動時と1時間ごとに更新を確認 */
+      reg.update().catch(() => {});
+      setInterval(() => reg.update().catch(() => {}), 3600000);
+    }).catch(() => {});
+  });
+  /* アプリを閉じる・隠すときに取りこぼしなく保存する */
+  document.addEventListener("visibilitychange", () => { if (document.hidden) flushSave(); });
+  window.addEventListener("pagehide", flushSave);
+})();
+
+(function init(){
+  $("verlabel").textContent = "v" + APP_VER;
+  $("help-ver").textContent = "v" + APP_VER;
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(LS_KEY) || "null"); } catch(e){}
+  state = saved ? normalize(saved) : sampleProject();
+  syncFields();
+  render();
+})();
+</script>
+</body>
+</html>
