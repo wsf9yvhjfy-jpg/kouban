@@ -2,8 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>香盤表 v1.5</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>香盤表 v1.6</title>
 
 <!-- PWA -->
 <link rel="manifest" href="./manifest.webmanifest">
@@ -47,6 +47,20 @@ body{
   display:flex;flex-direction:column;overflow:hidden;
 }
 button{font:inherit;color:inherit}
+
+/* ピンチ拡大は表の中だけ。画面全体は拡大しない */
+html{touch-action:manipulation}
+body{touch-action:manipulation;overscroll-behavior:none}
+.wrap{touch-action:pan-x pan-y}
+#grid{zoom:var(--tz,1)}
+
+/* 表示倍率のボタン */
+.zoomui{display:flex;align-items:center;gap:0}
+.zoomui .btn{border-radius:0;margin-left:-1px}
+.zoomui .btn:first-child{border-radius:4px 0 0 4px;margin-left:0}
+.zoomui .btn:last-child{border-radius:0 4px 4px 0}
+.zoomui .btn.pct{min-width:58px;font-variant-numeric:tabular-nums;cursor:pointer}
+.zoomui .btn.pct.on{background:var(--focus);border-color:var(--focus);color:#fff}
 
 /* ホーム画面から起動したときの、ノッチ・ホームバーのよけ */
 .bar{padding-top:calc(8px + env(safe-area-inset-top,0px))}
@@ -250,6 +264,19 @@ dialog .foot{padding:10px 16px;border-top:1px solid var(--line);background:#f2f6
 .types label:has(input:checked){background:var(--bar);color:#fff;border-color:var(--bar)}
 .types input{margin-right:5px}
 .hint{color:var(--sub);font-size:11.5px;line-height:1.6}
+/* 使い方ダイアログ最下部のバージョン欄 */
+.verbox{margin-top:18px;border:1px solid var(--line);border-radius:6px;background:#f2f6f8;padding:12px 14px}
+.verbox .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.verbox .big{font-size:15px;font-weight:700;letter-spacing:.04em}
+.verbox .sub{color:var(--sub);font-size:11.5px;font-variant-numeric:tabular-nums}
+.verbox .msg{margin-top:9px;font-size:12px;min-height:1.5em}
+.verbox .msg.ok{color:#0f5a2d}
+.verbox .msg.new{color:#8a4a12;font-weight:700}
+.verbox .msg.err{color:#96261b}
+.verbox .foot2{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.verbox .mini{background:none;border:0;color:var(--sub);text-decoration:underline;cursor:pointer;font-size:11.5px;padding:4px 2px}
+.verbox .mini:hover{color:var(--ink)}
+
 #bulk-text{width:100%;height:190px;font:inherit;padding:8px;border:1px solid var(--line);border-radius:4px;resize:vertical;line-height:1.7}
 
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--bar);color:#fff;
@@ -264,7 +291,7 @@ dialog .foot{padding:10px 16px;border-top:1px solid var(--line);background:#f2f6
   .printhead{display:block;padding:0 0 6px;font-size:14px;font-weight:600}
   .printhead span{font-weight:400;font-size:11px;color:#555;margin-left:12px}
   .wrap{overflow:visible;padding:0}
-  #grid{table-layout:auto!important;width:100%!important;font-size:10px}
+  #grid{table-layout:auto!important;width:100%!important;font-size:10px;zoom:1!important}
   #grid col{width:auto!important}
   th,td{border-color:#888!important}
   thead th,tfoot td{position:static;background-color:#dfe6e9!important}
@@ -311,10 +338,16 @@ dialog .foot{padding:10px 16px;border-top:1px solid var(--line);background:#f2f6
   <button class="btn" id="b-xlsx">Excel</button>
   <button class="btn" id="b-csv">CSV</button>
   <button class="btn" id="b-print">印刷</button>
+  <div class="gap"></div>
+  <span class="zoomui">
+    <button class="btn" id="z-out" title="表を縮小（⌘/Ctrl と −）">−</button>
+    <button class="btn pct" id="z-pct" title="クリックで100%に戻す">100%</button>
+    <button class="btn" id="z-in" title="表を拡大（⌘/Ctrl と ＋）">＋</button>
+  </span>
   <div class="spacer"></div>
   <button class="btn" id="b-new">新規</button>
   <button class="btn" id="b-help">使い方</button>
-  <input type="file" id="f-file" accept=".json,application/json" hidden>
+  <input type="file" id="f-file" accept=".kouban,.json,application/json,application/x-kouban+json" hidden>
 </div>
 
 <div class="filters">
@@ -459,9 +492,30 @@ dialog .foot{padding:10px 16px;border-top:1px solid var(--line);background:#f2f6
       <li><b>進捗率</b>＝途中の状態も加味した割合。着手中は指定した％、％未指定の着手中と「進」「再」は 50% として計算します。</li>
       <li>集計のバーは表と同じ色です。緑＝完成、グレー＝不必要、黄＝着手中、赤＝再（リテイク）、白＝未着手。</li>
     </ul>
+    <h3>表の拡大・縮小（iPad のピンチ操作）</h3>
+    <ul>
+      <li>表の上で<b>2本指のピンチ</b>をすると、表だけが拡大・縮小します。ツールバーや集計欄の大きさは変わりません。</li>
+      <li>画面全体がブラウザごと拡大されてしまうことはありません。細かい文字を確かめたいとき、全体の進み具合を見渡したいときに使い分けてください。</li>
+      <li>ツールバーの <b>−／％／＋</b> でも変えられます。％の部分を押すと 100% に戻ります。</li>
+      <li>パソコンでは <kbd>⌘/Ctrl + ＋</kbd>、<kbd>⌘/Ctrl + −</kbd>、<kbd>⌘/Ctrl + 0</kbd>（等倍に戻す）。トラックパッドのピンチ、<kbd>Ctrl</kbd>＋ホイールも使えます。</li>
+      <li>倍率は端末ごとに記憶され、次に開いたときもそのままです。印刷するときは自動的に等倍に戻ります。</li>
+    </ul>
+    <h3>保存ファイル（.kouban）</h3>
+    <ul>
+      <li>「保存」で書き出されるのは <b>.kouban</b> という香盤表専用のファイルです。中身はこれまでと同じ JSON なので、テキストエディタでも開けます。</li>
+      <li>「開く」では <b>.kouban</b> と、これまでに書き出した <b>.json</b> の両方を読み込めます。</li>
+      <li><b>ウィンドウにファイルを放り込んでも開けます。</b>置き換わる前に確認が出ます。</li>
+      <li>パソコンの Chrome や Edge にインストールしてある場合は、.kouban ファイルをダブルクリック（または「このアプリで開く」）で直接開けます。iPad の Safari ではこの機能は使えないので、アプリの「開く」から選んでください。</li>
+    </ul>
+    <h3>自動保存とファイル保存</h3>
+    <ul>
+      <li>編集内容はこの端末のブラウザに自動保存されます。アプリを閉じても、次に開けば続きから作業できます。</li>
+      <li>自動保存は<b>端末ごと・ブラウザごと</b>に分かれています。とくに iPad では、Safari で開いたときとホーム画面のアイコンから起動したときで保存先が別になります。片方で作ったものはもう片方には出てきません。</li>
+      <li>端末をまたいで持ち運ぶとき、人に渡すとき、確実に残したいときは「保存」で .kouban ファイルを書き出してください。節目ごとに書き出しておくと安心です。</li>
+    </ul>
     <h3>書き出し</h3>
     <ul>
-      <li><b>Excel</b>：色付きの表と集計の2シート構成の .xlsx。<b>CSV</b>：文字だけの表。<b>保存</b>：開き直せる JSON。<b>印刷</b>：A4横。</li>
+      <li><b>Excel</b>：色付きの表と集計の2シート構成の .xlsx。<b>CSV</b>：文字だけの表。<b>保存</b>：開き直せる .kouban。<b>印刷</b>：A4横。</li>
     </ul>
     <h3>尺の書き方</h3>
     <ul><li><b>3+12</b>＝3秒12コマ、<b>4</b>＝4秒、<b>+18</b>＝18コマ。</li></ul>
@@ -469,10 +523,13 @@ dialog .foot{padding:10px 16px;border-top:1px solid var(--line);background:#f2f6
     <ul>
       <li><kbd>Enter</kbd> 下の行の同じ列へ移動（<kbd>Shift</kbd>＋<kbd>Enter</kbd>で上へ）。日本語の変換確定では移動しません。</li>
       <li><kbd>Delete</kbd>/<kbd>Backspace</kbd> 選択中のカットを削除</li>
-      <li><kbd>Ctrl/⌘ + Z</kbd> 元に戻す　<kbd>Ctrl/⌘ + Shift + Z</kbd> やり直す　<kbd>Ctrl/⌘ + S</kbd> JSON 保存</li>
+      <li><kbd>Ctrl/⌘ + Z</kbd> 元に戻す　<kbd>Ctrl/⌘ + Shift + Z</kbd> やり直す</li>
+      <li><kbd>Ctrl/⌘ + S</kbd> 保存（.kouban）　<kbd>Ctrl/⌘ + O</kbd> 開く</li>
+      <li><kbd>Ctrl/⌘ + ＋ / −</kbd> 表の拡大・縮小　<kbd>Ctrl/⌘ + 0</kbd> 等倍に戻す</li>
     </ul>
     <h3>更新履歴</h3>
     <ul>
+      <li><b>v1.6</b>　「使い方」の最下部にバージョン表示と更新ボタンを追加／iPad のピンチ操作で表だけを拡大・縮小できるように変更（画面全体は拡大しない）／保存ファイルを香盤表専用の .kouban 形式に変更し、ドラッグ＆ドロップでも開けるように</li>
       <li><b>v1.5</b>　連番ボタンのドラッグでカットを上下に移動（複数選択したカットのまとめ移動にも対応）／進行状況・カット状況・尺・テキストの各列で表示を並べ替える機能を追加（表示のみの並べ替えなので元に戻せます。「この並びで確定」でデータにも反映）</li>
       <li><b>v1.4</b>　日本語入力の変換確定でカットが追加されてしまう問題を修正（確定後の Enter で追加）／連番クリックで行を選択し Delete・Backspace で削除／欠番のグレーを濃く／集計バーを表と同じ配色（緑・グレー・黄・赤）に変更し、「不必要」を「完成」と同等に計算</li>
       <li><b>v1.3</b>　進捗％の色が表全体に広がる不具合を修正／コントラスト調整／カット追加用の入力欄と「まとめて追加」／Excel 書き出し</li>
@@ -480,6 +537,19 @@ dialog .foot{padding:10px 16px;border-top:1px solid var(--line);background:#f2f6
       <li><b>v1.1</b>　列を自由に定義できる方式に変更／列幅のドラッグ調整／進行状況の管理</li>
       <li><b>v1.0</b>　カット×キャラクターの表、尺の集計、CSV・JSON・印刷</li>
     </ul>
+
+    <div class="verbox">
+      <div class="row">
+        <span class="big" id="vb-ver">香盤表 v—</span>
+        <span class="sub" id="vb-build"></span>
+      </div>
+      <div class="msg" id="vb-msg"></div>
+      <div class="foot2">
+        <button class="btn primary" id="vb-check">更新を確認</button>
+        <button class="btn" id="vb-apply" hidden>今すぐ更新して再起動</button>
+        <button class="mini" id="vb-reset">うまく更新されないとき（キャッシュを消して再読み込み）</button>
+      </div>
+    </div>
   </div>
   <div class="foot"><button class="btn" onclick="document.getElementById('dlg-help').close()">閉じる</button></div>
 </dialog>
@@ -489,8 +559,12 @@ dialog .foot{padding:10px 16px;border-top:1px solid var(--line);background:#f2f6
 <script>
 "use strict";
 /* ===================== 定数 ===================== */
-const APP_VER = "1.5";
+const APP_VER   = "1.6";
+const SW_VER    = "1.6.0";          /* sw.js の APP_VERSION と必ず合わせる */
+const FILE_EXT  = ".kouban";        /* 香盤表の保存ファイル（中身は JSON） */
+const FILE_MIME = "application/x-kouban+json";
 const LS_KEY  = "kouban_v1";
+const LS_ZOOM = "kouban_zoom";
 const MARKS   = ["未", "進", "完", "再"];
 const MARK_CLS = {"未":"todo", "進":"wip", "完":"done", "再":"rt"};
 const MARK_DESC = {"未":"未着手", "進":"進行中", "完":"完了", "再":"リテイク"};
@@ -716,6 +790,91 @@ function renderBody(){
       state.cols.map(c => cellHTML(cut, c, labels[i], pin)).join("") + "</tr>";
   }).join("");
 }
+
+/* ===================== 表の表示倍率（ピンチ拡大） =====================
+   拡大するのは表（#grid）だけ。ツールバーや集計欄は等倍のまま保つ。      */
+const Z_MIN = 0.45, Z_MAX = 2.6;
+let tableZoom = 1;
+
+function applyZoom(){
+  document.documentElement.style.setProperty("--tz", tableZoom);
+  const pct = Math.round(tableZoom * 100);
+  const b = $("z-pct");
+  if (b){ b.textContent = pct + "%"; b.classList.toggle("on", pct !== 100); }
+  $("z-out").disabled = tableZoom <= Z_MIN + 0.001;
+  $("z-in").disabled  = tableZoom >= Z_MAX - 0.001;
+  try { localStorage.setItem(LS_ZOOM, String(tableZoom)); } catch(e){}
+}
+/* ax, ay は .wrap の左上から測った「拡大の中心」。省略すると画面の中央。 */
+function setZoom(z, ax, ay){
+  const w = $("wrap"), r = w.getBoundingClientRect();
+  if (ax === undefined) ax = r.width / 2;
+  if (ay === undefined) ay = r.height / 2;
+  const old = tableZoom;
+  z = Math.max(Z_MIN, Math.min(Z_MAX, z));
+  if (Math.abs(z - old) < 0.001) return;
+  const cx = (w.scrollLeft + ax) / old, cy = (w.scrollTop + ay) / old;
+  tableZoom = z;
+  applyZoom();
+  w.scrollLeft = cx * z - ax;
+  w.scrollTop  = cy * z - ay;
+}
+function stepZoom(d){
+  const steps = [0.45,0.55,0.65,0.75,0.85,1,1.15,1.3,1.5,1.75,2,2.3,2.6];
+  const i = steps.findIndex(v => v > tableZoom + 0.001);
+  const cur = (i === -1) ? steps.length - 1 : Math.max(0, i - 1);
+  const n = Math.max(0, Math.min(steps.length - 1, cur + d));
+  setZoom(steps[n]);
+}
+
+/* --- ページ全体のピンチ拡大を止める（iPad / iPhone） --- */
+["gesturestart","gesturechange","gestureend"].forEach(ev =>
+  document.addEventListener(ev, e => e.preventDefault(), {passive:false}));
+document.addEventListener("touchmove", e => {
+  if (e.touches.length > 1 && !e.target.closest("#wrap")) e.preventDefault();
+}, {passive:false});
+document.addEventListener("dblclick", e => {
+  if (e.target.closest("#wrap") && !e.target.closest("input")) e.preventDefault();
+});
+
+/* --- 表の中の2本指ピンチ --- */
+let pinch = null;
+function touchDist(t){
+  const dx = t[0].clientX - t[1].clientX, dy = t[0].clientY - t[1].clientY;
+  return Math.hypot(dx, dy) || 1;
+}
+$("wrap").addEventListener("touchstart", e => {
+  if (e.touches.length !== 2) return;
+  cancelDrags();                       /* 1本目で始まったドラッグは取り消す */
+  const r = $("wrap").getBoundingClientRect();
+  pinch = {d0:touchDist(e.touches), z0:tableZoom,
+           sl:$("wrap").scrollLeft, st:$("wrap").scrollTop, r};
+  pinch.ax = (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left;
+  pinch.ay = (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top;
+  pinch.cx = (pinch.sl + pinch.ax) / pinch.z0;
+  pinch.cy = (pinch.st + pinch.ay) / pinch.z0;
+}, {passive:false});
+$("wrap").addEventListener("touchmove", e => {
+  if (!pinch || e.touches.length !== 2) return;
+  e.preventDefault();
+  const z = Math.max(Z_MIN, Math.min(Z_MAX, pinch.z0 * (touchDist(e.touches) / pinch.d0)));
+  const ax = (e.touches[0].clientX + e.touches[1].clientX) / 2 - pinch.r.left;
+  const ay = (e.touches[0].clientY + e.touches[1].clientY) / 2 - pinch.r.top;
+  tableZoom = z;
+  applyZoom();
+  $("wrap").scrollLeft = pinch.cx * z - ax;
+  $("wrap").scrollTop  = pinch.cy * z - ay;
+}, {passive:false});
+["touchend","touchcancel"].forEach(ev =>
+  $("wrap").addEventListener(ev, e => { if (e.touches.length < 2) pinch = null; }));
+
+/* --- トラックパッドのピンチ、Ctrl+ホイール --- */
+$("wrap").addEventListener("wheel", e => {
+  if (!e.ctrlKey && !e.metaKey) return;
+  e.preventDefault();
+  const r = $("wrap").getBoundingClientRect();
+  setZoom(tableZoom * (e.deltaY < 0 ? 1.06 : 1 / 1.06), e.clientX - r.left, e.clientY - r.top);
+}, {passive:false});
 
 /* ===================== 並べ替え（表示のみ） ===================== */
 function sortableCols(){ return state.cols.filter(c => c.type !== "image"); }
@@ -1012,8 +1171,29 @@ function download(name, blob){
 function baseName(){ return ((state.title || "香盤表") + (state.ep ? "_" + state.ep : "")).replace(/[\\/:*?"<>|]/g, "_"); }
 function exportJSON(){
   state.version = APP_VER;
-  download(baseName() + "_" + stamp() + ".json", new Blob([JSON.stringify(state, null, 2)], {type:"application/json"}));
-  toast("JSON を書き出しました");
+  download(baseName() + "_" + stamp() + FILE_EXT,
+           new Blob([JSON.stringify(state, null, 2)], {type:FILE_MIME}));
+  toast(FILE_EXT + " ファイルを書き出しました");
+}
+/* 読み込み（.kouban も、これまでの .json も同じ中身なので両方受け付ける） */
+function openFile(file){
+  if (!file) return;
+  const r = new FileReader();
+  r.onerror = () => alert("ファイルを読み込めませんでした。");
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (!Array.isArray(d.cuts)) throw 0;
+      const before = JSON.stringify(state);
+      state = normalize(d);
+      selRows.clear(); sortSpec = null;
+      commit(before); syncFields(); render();
+      toast(file.name + " を読み込みました");
+    } catch(err){
+      alert("このファイルは香盤表データとして読み込めません。\n（" + FILE_EXT + " または、これまでの .json ファイルを選んでください）");
+    }
+  };
+  r.readAsText(file);
 }
 function cellText(cut, c){
   const v = cut.cells[c.id];
@@ -1643,6 +1823,21 @@ function endRowDrag(){
 $("body").addEventListener("pointerup", endRowDrag);
 $("body").addEventListener("pointercancel", endRowDrag);
 
+/* ピンチが始まったら、進行中のドラッグをなかったことにする */
+function cancelDrags(){
+  if (hdr){
+    if (hdr.mode === "rz") hdr.el.classList.remove("act");
+    if (hdr.th) hdr.th.classList.remove("dragging");
+    if (hdr.before) state = JSON.parse(hdr.before);
+    hdr = null; hideDrop(); render();
+  }
+  if (rowDrag){
+    rowDrag = null; hideRowLine();
+    [...$("body").rows].forEach(tr => tr.classList.remove("dragrow"));
+  }
+  closeMenu();
+}
+
 /* ===================== 列見出し ===================== */
 let hdr = null, suppressClick = false;
 function dropTarget(x){
@@ -1681,7 +1876,10 @@ $("head").addEventListener("pointerdown", e => {
 });
 $("head").addEventListener("pointermove", e => {
   if (!hdr) return;
-  if (hdr.mode === "rz"){ hdr.c.w = Math.max(30, Math.round(hdr.w0 + (e.clientX - hdr.x0))); applyWidths(); return; }
+  if (hdr.mode === "rz"){
+    hdr.c.w = Math.max(30, Math.round(hdr.w0 + (e.clientX - hdr.x0) / tableZoom));
+    applyWidths(); return;
+  }
   if (hdr.mode === "pend"){
     if (Math.abs(e.clientX - hdr.x0) < 6) return;
     hdr.mode = "drag"; hdr.th.classList.add("dragging");
@@ -1746,6 +1944,9 @@ $("b-addcut").onclick = $("b-addcut2").onclick = () => {
   const rows = $("body").rows;
   rows[rows.length - 1]?.querySelector("input")?.focus();
 };
+$("z-in").onclick  = () => stepZoom(1);
+$("z-out").onclick = () => stepZoom(-1);
+$("z-pct").onclick = () => setZoom(1);
 $("b-addcol").onclick = openAddCol;
 $("b-undo").onclick = undo;
 $("b-redo").onclick = redo;
@@ -1754,7 +1955,10 @@ $("b-save").onclick = exportJSON;
 $("b-csv").onclick  = exportCSV;
 $("b-xlsx").onclick = exportXLSX;
 $("b-print").onclick = () => window.print();
-$("b-help").onclick = () => $("dlg-help").showModal();
+$("b-help").onclick = () => {
+  if (!PWA.waiting) vbMsg("");
+  $("dlg-help").showModal();
+};
 $("b-open").onclick = () => $("f-file").click();
 $("b-new").onclick = () => {
   if (!confirm("現在の内容を破棄して新規作成します。よろしいですか？")) return;
@@ -1767,29 +1971,41 @@ $("b-new").onclick = () => {
   selRows.clear();
   commit(before); syncFields(); render();
 };
-$("f-file").onchange = e => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const r = new FileReader();
-  r.onload = () => {
-    try {
-      const d = JSON.parse(r.result);
-      if (!Array.isArray(d.cuts)) throw 0;
-      const before = JSON.stringify(state);
-      state = normalize(d);
-      selRows.clear();
-      commit(before); syncFields(); render();
-      toast("読み込みました");
-    } catch(err){ alert("このファイルは香盤表データとして読み込めません。"); }
-  };
-  r.readAsText(file);
-  e.target.value = "";
-};
+$("f-file").onchange = e => { openFile(e.target.files[0]); e.target.value = ""; };
+
+/* ウィンドウに .kouban ファイルを落として開く */
+["dragenter","dragover"].forEach(ev => window.addEventListener(ev, e => {
+  if (![...(e.dataTransfer?.types || [])].includes("Files")) return;
+  e.preventDefault(); e.dataTransfer.dropEffect = "copy";
+}));
+window.addEventListener("drop", e => {
+  const f = e.dataTransfer?.files?.[0];
+  if (!f) return;
+  e.preventDefault();
+  if (!/\.(kouban|json)$/i.test(f.name)){
+    toast("開けるのは " + FILE_EXT + " と .json のファイルだけです");
+    return;
+  }
+  if (!confirm("「" + f.name + "」を開きます。\n編集中の内容は置き換わります（⌘Z / Ctrl+Z で戻せます）。")) return;
+  openFile(f);
+});
+
+/* インストール済みPWAで、.kouban を「このアプリで開く」したとき */
+if ("launchQueue" in window && "files" in LaunchParams.prototype){
+  launchQueue.setConsumer(async p => {
+    if (!p.files || !p.files.length) return;
+    try { openFile(await p.files[0].getFile()); } catch(err){}
+  });
+}
 document.addEventListener("keydown", e => {
   if (e.metaKey || e.ctrlKey){
     const k = e.key.toLowerCase();
     if (k === "z"){ e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
     if (k === "s"){ e.preventDefault(); exportJSON(); return; }
+    if (k === "o"){ e.preventDefault(); $("f-file").click(); return; }
+    if (e.key === "+" || e.key === ";" || e.key === "=" ){ e.preventDefault(); stepZoom(1); return; }
+    if (e.key === "-" || e.key === "_"){ e.preventDefault(); stepZoom(-1); return; }
+    if (e.key === "0"){ e.preventDefault(); setZoom(1); return; }
     return;
   }
   const ae = document.activeElement;
@@ -1849,54 +2065,123 @@ function syncFields(){
   $("f-ep").value = state.ep;
   $("f-fps").value = state.fps;
 }
-/* ===================== PWA（Service Worker） ===================== */
-(function pwa(){
-  if (!("serviceWorker" in navigator)) return;
-  const hadController = !!navigator.serviceWorker.controller;
-  let waitingWorker = null, reloading = false;
+/* ===================== PWA（Service Worker）と更新 ===================== */
+const PWA = {reg:null, waiting:null, reloading:false, hadController:false, busy:false};
 
-  function showUpdate(w){
-    waitingWorker = w;
-    $("updbar").hidden = false;
+function vbMsg(text, cls){
+  const m = $("vb-msg");
+  m.textContent = text || "";
+  m.className = "msg" + (cls ? " " + cls : "");
+}
+function vbShowUpdate(w){
+  PWA.waiting = w;
+  $("updbar").hidden = false;
+  $("vb-apply").hidden = false;
+  if ($("dlg-help").open) vbMsg("新しいバージョンが届いています。「今すぐ更新して再起動」を押すと入れ替わります。", "new");
+}
+function applyUpdate(){
+  flushSave();
+  $("updbar").hidden = true;
+  if (PWA.waiting){
+    vbMsg("更新しています…");
+    PWA.waiting.postMessage({type:"SKIP_WAITING"});
+    /* 入れ替わりの合図が来ないときの保険 */
+    setTimeout(() => { if (!PWA.reloading){ PWA.reloading = true; location.reload(); } }, 2500);
+  } else {
+    location.reload();
   }
-  $("upd-now").onclick = () => {
-    $("updbar").hidden = true;
-    flushSave();
-    if (waitingWorker) waitingWorker.postMessage({type:"SKIP_WAITING"});
-    else location.reload();
-  };
+}
+async function checkUpdate(manual){
+  if (PWA.busy) return;
+  if (!PWA.reg){
+    if (manual) vbMsg("このブラウザではオフライン機能が使えないため、更新の確認もできません。ページを再読み込みしてください。", "err");
+    return;
+  }
+  PWA.busy = true;
+  $("vb-check").disabled = true;
+  if (manual) vbMsg("確認しています…");
+  try {
+    await PWA.reg.update();
+    await new Promise(r => setTimeout(r, 700));   /* installing の判定を待つ */
+    if (PWA.reg.waiting){
+      vbShowUpdate(PWA.reg.waiting);
+    } else if (PWA.reg.installing){
+      if (manual) vbMsg("新しいバージョンを受け取っています。しばらくお待ちください…");
+    } else if (manual){
+      vbMsg("お使いのバージョンが最新です。", "ok");
+    }
+  } catch(err){
+    if (manual) vbMsg("更新を確認できませんでした。ネットワークにつながっているかご確認ください。", "err");
+  }
+  PWA.busy = false;
+  $("vb-check").disabled = false;
+}
+async function hardReset(){
+  if (!confirm("保存しているキャッシュを消して、アプリを読み込み直します。\n\n編集中の香盤表データは消えません（別の場所に保存されています）。\n念のため、先に「保存」でファイルを書き出しておくと安心です。\n\n実行しますか？")) return;
+  flushSave();
+  vbMsg("キャッシュを消しています…");
+  try {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(k => k.startsWith("kouban-")).map(k => caches.delete(k)));
+    const regs = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(regs.map(r => r.unregister()));
+  } catch(err){}
+  PWA.reloading = true;
+  location.reload();
+}
+
+(function pwa(){
+  $("upd-now").onclick   = applyUpdate;
   $("upd-later").onclick = () => { $("updbar").hidden = true; };
+  $("vb-check").onclick  = () => checkUpdate(true);
+  $("vb-apply").onclick  = applyUpdate;
+  $("vb-reset").onclick  = hardReset;
+
+  /* アプリを閉じる・隠すときに取りこぼしなく保存する */
+  document.addEventListener("visibilitychange", () => { if (document.hidden) flushSave(); });
+  window.addEventListener("pagehide", flushSave);
+
+  if (!("serviceWorker" in navigator)){
+    $("vb-check").disabled = true;
+    $("vb-reset").hidden = true;
+    return;
+  }
+  PWA.hadController = !!navigator.serviceWorker.controller;
 
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (!hadController || reloading) return;   /* 初回インストール時は再読み込みしない */
-    reloading = true;
+    if (!PWA.hadController || PWA.reloading) return;   /* 初回インストール時は再読み込みしない */
+    PWA.reloading = true;
     flushSave();
     location.reload();
   });
 
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js").then(reg => {
-      if (reg.waiting && hadController) showUpdate(reg.waiting);
+      PWA.reg = reg;
+      if (reg.waiting && PWA.hadController) vbShowUpdate(reg.waiting);
       reg.addEventListener("updatefound", () => {
         const nw = reg.installing;
         if (!nw) return;
         nw.addEventListener("statechange", () => {
-          if (nw.state === "installed" && navigator.serviceWorker.controller) showUpdate(nw);
+          if (nw.state === "installed" && navigator.serviceWorker.controller) vbShowUpdate(nw);
         });
       });
-      /* 起動時と1時間ごとに更新を確認 */
-      reg.update().catch(() => {});
-      setInterval(() => reg.update().catch(() => {}), 3600000);
-    }).catch(() => {});
+      checkUpdate(false);
+      setInterval(() => checkUpdate(false), 3600000);   /* 1時間ごとに自動確認 */
+    }).catch(() => { $("vb-check").disabled = true; });
   });
-  /* アプリを閉じる・隠すときに取りこぼしなく保存する */
-  document.addEventListener("visibilitychange", () => { if (document.hidden) flushSave(); });
-  window.addEventListener("pagehide", flushSave);
 })();
 
 (function init(){
   $("verlabel").textContent = "v" + APP_VER;
   $("help-ver").textContent = "v" + APP_VER;
+  $("vb-ver").textContent = "香盤表 v" + APP_VER;
+  $("vb-build").textContent = "ビルド " + SW_VER;
+  try {
+    const z = parseFloat(localStorage.getItem(LS_ZOOM));
+    if (z >= Z_MIN && z <= Z_MAX) tableZoom = z;
+  } catch(e){}
+  applyZoom();
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(LS_KEY) || "null"); } catch(e){}
   state = saved ? normalize(saved) : sampleProject();
