@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>香盤表 v1.6</title>
+<title>香盤表 v1.7</title>
 
 <!-- PWA -->
 <link rel="manifest" href="./manifest.webmanifest">
@@ -55,6 +55,11 @@ body{touch-action:manipulation;overscroll-behavior:none}
 #grid{zoom:var(--tz,1)}
 
 /* 表示倍率のボタン */
+.savegrp{display:flex;align-items:center;gap:0}
+.savegrp .btn{border-radius:4px 0 0 4px}
+.savegrp .btn.caret{border-radius:0 4px 4px 0;margin-left:-1px;padding:5px 7px;font-size:11px}
+.bar .fileinfo{font-size:11.5px;color:#9fb6c1;max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
 .zoomui{display:flex;align-items:center;gap:0}
 .zoomui .btn{border-radius:0;margin-left:-1px}
 .zoomui .btn:first-child{border-radius:4px 0 0 4px;margin-left:0}
@@ -322,6 +327,8 @@ dialog .foot{padding:10px 16px;border-top:1px solid var(--line);background:#f2f6
   <div class="field"><label for="f-title">作品名</label><input id="f-title" placeholder="タイトル"></div>
   <div class="field"><label for="f-ep">話数</label><input id="f-ep" placeholder="#01"></div>
   <div class="field"><label for="f-fps">fps</label><select id="f-fps"><option>24</option><option>30</option><option>12</option></select></div>
+  <div class="spacer"></div>
+  <span class="fileinfo" id="fileinfo"></span>
 </div>
 
 <div class="tools">
@@ -333,7 +340,10 @@ dialog .foot{padding:10px 16px;border-top:1px solid var(--line);background:#f2f6
   <div class="gap"></div>
   <button class="btn" id="b-renum">番号を振り直す</button>
   <div class="gap"></div>
-  <button class="btn" id="b-save">保存</button>
+  <span class="savegrp">
+    <button class="btn" id="b-save">保存</button>
+    <button class="btn caret" id="b-savemenu" title="保存の方法を選ぶ" aria-label="保存メニュー">▾</button>
+  </span>
   <button class="btn" id="b-open">開く</button>
   <button class="btn" id="b-xlsx">Excel</button>
   <button class="btn" id="b-csv">CSV</button>
@@ -507,11 +517,21 @@ dialog .foot{padding:10px 16px;border-top:1px solid var(--line);background:#f2f6
       <li><b>ウィンドウにファイルを放り込んでも開けます。</b>置き換わる前に確認が出ます。</li>
       <li>パソコンの Chrome や Edge にインストールしてある場合は、.kouban ファイルをダブルクリック（または「このアプリで開く」）で直接開けます。iPad の Safari ではこの機能は使えないので、アプリの「開く」から選んでください。</li>
     </ul>
+    <h3>保存する場所を選ぶ</h3>
+    <ul>
+      <li><b>パソコンの Chrome / Edge</b>：「保存」を押すと保存ダイアログが出て、場所と名前を選べます。一度選んだあとは、同じ「保存」で<b>そのファイルに上書き</b>されます。いま何に保存されているかは画面右上に出ます。</li>
+      <li>別のファイルにしたいときは、「保存」の右の <b>▾</b> から「別名で保存…」を選んでください。<kbd>⌘/Ctrl + Shift + S</kbd> でも同じです。</li>
+      <li>「開く」で読み込んだファイルや、ダブルクリックで開いたファイルは、そのまま上書き先になります。</li>
+      <li><b>iPad / iPhone の Safari</b>：「保存」を押すと共有シートが開きます。「"ファイル"に保存」を選ぶと、iCloud Drive など好きな場所に入れられます。この場合は毎回「新しいファイル」として保存されます（上書きはできません）。</li>
+      <li>どちらも使えないブラウザでは、これまでどおりダウンロードフォルダに入ります。▾ メニューから「ダウンロードに保存」を直接選ぶこともできます。</li>
+      <li><b>Excel</b> と <b>CSV</b> の書き出しも、同じように保存先を選べます。</li>
+    </ul>
     <h3>自動保存とファイル保存</h3>
     <ul>
       <li>編集内容はこの端末のブラウザに自動保存されます。アプリを閉じても、次に開けば続きから作業できます。</li>
       <li>自動保存は<b>端末ごと・ブラウザごと</b>に分かれています。とくに iPad では、Safari で開いたときとホーム画面のアイコンから起動したときで保存先が別になります。片方で作ったものはもう片方には出てきません。</li>
       <li>端末をまたいで持ち運ぶとき、人に渡すとき、確実に残したいときは「保存」で .kouban ファイルを書き出してください。節目ごとに書き出しておくと安心です。</li>
+      <li>パソコンでは一度保存先を決めてしまえば、あとは <kbd>⌘/Ctrl + S</kbd> を押すだけで同じファイルが更新されます。</li>
     </ul>
     <h3>書き出し</h3>
     <ul>
@@ -524,12 +544,13 @@ dialog .foot{padding:10px 16px;border-top:1px solid var(--line);background:#f2f6
       <li><kbd>Enter</kbd> 下の行の同じ列へ移動（<kbd>Shift</kbd>＋<kbd>Enter</kbd>で上へ）。日本語の変換確定では移動しません。</li>
       <li><kbd>Delete</kbd>/<kbd>Backspace</kbd> 選択中のカットを削除</li>
       <li><kbd>Ctrl/⌘ + Z</kbd> 元に戻す　<kbd>Ctrl/⌘ + Shift + Z</kbd> やり直す</li>
-      <li><kbd>Ctrl/⌘ + S</kbd> 保存（.kouban）　<kbd>Ctrl/⌘ + O</kbd> 開く</li>
+      <li><kbd>Ctrl/⌘ + S</kbd> 保存　<kbd>Ctrl/⌘ + Shift + S</kbd> 別名で保存　<kbd>Ctrl/⌘ + O</kbd> 開く</li>
       <li><kbd>Ctrl/⌘ + ＋ / −</kbd> 表の拡大・縮小　<kbd>Ctrl/⌘ + 0</kbd> 等倍に戻す</li>
     </ul>
     <h3>更新履歴</h3>
     <ul>
-      <li><b>v1.6</b>　「使い方」の最下部にバージョン表示と更新ボタンを追加／iPad のピンチ操作で表だけを拡大・縮小できるように変更（画面全体は拡大しない）／保存ファイルを香盤表専用の .kouban 形式に変更し、ドラッグ＆ドロップでも開けるように</li>
+      <li><b>v1.7</b>　保存・書き出しのときに保存先を選べるように変更（パソコンは保存ダイアログ、iPad は共有シート）／一度決めた保存先には「保存」で上書きできるように／「別名で保存」と、現在の保存先の表示を追加</li>
+      <li><b>v1.6</b>（ビルド 1.6.1）　「使い方」の最下部にバージョン表示と更新ボタンを追加／iPad のピンチ操作で表だけを拡大・縮小できるように変更（画面全体は拡大しない）／保存ファイルを香盤表専用の .kouban 形式に変更し、ドラッグ＆ドロップでも開けるように</li>
       <li><b>v1.5</b>　連番ボタンのドラッグでカットを上下に移動（複数選択したカットのまとめ移動にも対応）／進行状況・カット状況・尺・テキストの各列で表示を並べ替える機能を追加（表示のみの並べ替えなので元に戻せます。「この並びで確定」でデータにも反映）</li>
       <li><b>v1.4</b>　日本語入力の変換確定でカットが追加されてしまう問題を修正（確定後の Enter で追加）／連番クリックで行を選択し Delete・Backspace で削除／欠番のグレーを濃く／集計バーを表と同じ配色（緑・グレー・黄・赤）に変更し、「不必要」を「完成」と同等に計算</li>
       <li><b>v1.3</b>　進捗％の色が表全体に広がる不具合を修正／コントラスト調整／カット追加用の入力欄と「まとめて追加」／Excel 書き出し</li>
@@ -559,8 +580,8 @@ dialog .foot{padding:10px 16px;border-top:1px solid var(--line);background:#f2f6
 <script>
 "use strict";
 /* ===================== 定数 ===================== */
-const APP_VER   = "1.6";
-const SW_VER    = "1.6.0";          /* sw.js の APP_VERSION と必ず合わせる */
+const APP_VER   = "1.7";
+const SW_VER    = "1.7.0";          /* sw.js の APP_VERSION と必ず合わせる */
 const FILE_EXT  = ".kouban";        /* 香盤表の保存ファイル（中身は JSON） */
 const FILE_MIME = "application/x-kouban+json";
 const LS_KEY  = "kouban_v1";
@@ -1169,14 +1190,116 @@ function download(name, blob){
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
 }
 function baseName(){ return ((state.title || "香盤表") + (state.ep ? "_" + state.ep : "")).replace(/[\\/:*?"<>|]/g, "_"); }
-function exportJSON(){
-  state.version = APP_VER;
-  download(baseName() + "_" + stamp() + FILE_EXT,
-           new Blob([JSON.stringify(state, null, 2)], {type:FILE_MIME}));
-  toast(FILE_EXT + " ファイルを書き出しました");
+
+/* ========== 保存先の選択 ==========
+   パソコンの Chrome / Edge … 保存ダイアログで場所と名前を選ぶ。開いたファイルに上書きもできる
+   iPad / iPhone / Safari   … 共有シートを出す。「"ファイル"に保存」で場所を選べる
+   どちらも使えないとき      … これまでどおりダウンロードフォルダへ                      */
+const FS_OK = (() => { try { return typeof window.showSaveFilePicker === "function"; } catch(e){ return false; } })();
+function shareOK(file){
+  try {
+    const f = file || new File(["{}"], "t" + FILE_EXT, {type:FILE_MIME});
+    return !!(navigator.canShare && navigator.share && navigator.canShare({files:[f]}));
+  } catch(e){ return false; }
 }
+const T_KOUBAN = [{description:"香盤表ファイル", accept:{"application/x-kouban+json":[FILE_EXT]}}];
+const T_XLSX   = [{description:"Excel ブック", accept:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"]}}];
+const T_CSV    = [{description:"CSV ファイル", accept:{"text/csv":[".csv"]}}];
+
+let fileHandle = null, fileName = "";
+function setCurrentFile(h){
+  fileHandle = h || null;
+  fileName = h ? h.name : "";
+  const el = $("fileinfo");
+  el.textContent = fileName || "";
+  el.title = fileName ? "保存先：" + fileName : "";
+  $("b-save").title = fileName
+    ? fileName + " に上書き保存（⌘/Ctrl + S）"
+    : "保存先を選んで保存（⌘/Ctrl + S）";
+}
+async function writeTo(handle, blob){
+  const w = await handle.createWritable();
+  await w.write(blob);
+  await w.close();
+}
+async function canWrite(h){
+  if (!h || !h.queryPermission) return !!h;
+  if (await h.queryPermission({mode:"readwrite"}) === "granted") return true;
+  return await h.requestPermission({mode:"readwrite"}) === "granted";
+}
+/* 保存先を選んで書き出す。戻り値は実際に保存できたかどうか */
+async function saveBlob(blob, defName, types, idKey, label){
+  if (FS_OK){
+    try {
+      const h = await showSaveFilePicker({suggestedName:defName, types, id:idKey, startIn:"documents"});
+      await writeTo(h, blob);
+      toast(h.name + " に保存しました");
+      return h;
+    } catch(err){
+      if (err && err.name === "AbortError") return null;      /* キャンセル */
+      /* 権限なしなど。ダウンロードで代替する */
+    }
+  }
+  const file = new File([blob], defName, {type:blob.type});
+  if (shareOK(file)){
+    try {
+      await navigator.share({files:[file], title:defName});
+      toast(label + " を書き出しました");
+      return true;
+    } catch(err){
+      if (err && err.name === "AbortError") return null;      /* キャンセル */
+    }
+  }
+  download(defName, blob);
+  toast(label + " をダウンロードしました");
+  return true;
+}
+function koubanBlob(){
+  state.version = APP_VER;
+  return new Blob([JSON.stringify(state, null, 2)], {type:FILE_MIME});
+}
+/* 保存。すでに開いている／保存したファイルがあれば、そこへ上書きする */
+async function saveProject(asNew){
+  const blob = koubanBlob();
+  if (FS_OK && fileHandle && !asNew){
+    try {
+      if (await canWrite(fileHandle)){
+        await writeTo(fileHandle, blob);
+        toast(fileName + " に上書き保存しました");
+        return;
+      }
+    } catch(err){ setCurrentFile(null); }
+  }
+  const def = baseName() + (FS_OK ? "" : "_" + stamp()) + FILE_EXT;
+  const h = await saveBlob(blob, def, T_KOUBAN, "kouban-doc", "香盤表ファイル");
+  if (h && typeof h === "object") setCurrentFile(h);
+}
+function saveMenu(anchor){
+  const items = [];
+  if (fileName) items.push({ttl:"保存先：" + fileName});
+  if (FS_OK){
+    items.push({label:fileName ? "上書き保存" : "保存先を選んで保存…", fn:() => saveProject(false)});
+    items.push({label:"別名で保存…", fn:() => saveProject(true)});
+    if (fileName){
+      items.push({sep:true});
+      items.push({label:"この保存先を解除", fn:() => { setCurrentFile(null); toast("次の保存では保存先を選び直します"); }});
+    }
+  } else if (shareOK()){
+    items.push({label:"保存（場所を選ぶ）", fn:() => saveProject(false)});
+    items.push({sep:true});
+    items.push({label:"ダウンロードに保存", fn:() => {
+      download(baseName() + "_" + stamp() + FILE_EXT, koubanBlob());
+      toast("ダウンロードに保存しました");
+    }});
+  } else {
+    items.push({ttl:"このブラウザでは保存先を選べません"});
+    items.push({label:"ダウンロードに保存", fn:() => saveProject(false)});
+  }
+  openMenu(anchor, items);
+}
+
 /* 読み込み（.kouban も、これまでの .json も同じ中身なので両方受け付ける） */
-function openFile(file){
+function openFile(file, handle){
   if (!file) return;
   const r = new FileReader();
   r.onerror = () => alert("ファイルを読み込めませんでした。");
@@ -1188,12 +1311,26 @@ function openFile(file){
       state = normalize(d);
       selRows.clear(); sortSpec = null;
       commit(before); syncFields(); render();
+      setCurrentFile(handle || null);
       toast(file.name + " を読み込みました");
     } catch(err){
       alert("このファイルは香盤表データとして読み込めません。\n（" + FILE_EXT + " または、これまでの .json ファイルを選んでください）");
     }
   };
   r.readAsText(file);
+}
+async function openPicker(){
+  if (!(FS_OK && window.showOpenFilePicker)){ $("f-file").click(); return; }
+  try {
+    const [h] = await showOpenFilePicker({
+      types:[{description:"香盤表ファイル", accept:{"application/x-kouban+json":[FILE_EXT, ".json"]}}],
+      id:"kouban-doc", startIn:"documents", multiple:false
+    });
+    openFile(await h.getFile(), h);
+  } catch(err){
+    if (err && err.name === "AbortError") return;
+    $("f-file").click();
+  }
 }
 function cellText(cut, c){
   const v = cut.cells[c.id];
@@ -1221,8 +1358,8 @@ function exportCSV(){
     }
     return "";
   })].map(q).join(","));
-  download(baseName() + "_" + stamp() + ".csv", new Blob(["\uFEFF" + lines.join("\r\n")], {type:"text/csv;charset=utf-8"}));
-  toast("CSV を書き出しました");
+  saveBlob(new Blob(["\uFEFF" + lines.join("\r\n")], {type:"text/csv;charset=utf-8"}),
+           baseName() + "_" + stamp() + ".csv", T_CSV, "kouban-csv", "CSV");
 }
 
 /* ===================== Excel（.xlsx）書き出し ===================== */
@@ -1418,12 +1555,10 @@ function exportXLSX(){
     {name:"xl/worksheets/sheet1.xml", text:sheet1},
     {name:"xl/worksheets/sheet2.xml", text:sheet2}
   ];
-  try {
-    download(baseName() + "_" + stamp() + ".xlsx", zipStore(files));
-    toast("Excel を書き出しました");
-  } catch(e){
-    alert("Excel の書き出しに失敗しました。CSV をお試しください。");
-  }
+  let blob;
+  try { blob = zipStore(files); }
+  catch(e){ alert("Excel の書き出しに失敗しました。CSV をお試しください。"); return; }
+  saveBlob(blob, baseName() + "_" + stamp() + ".xlsx", T_XLSX, "kouban-xlsx", "Excel");
 }
 
 /* ===================== 操作 ===================== */
@@ -1951,7 +2086,8 @@ $("b-addcol").onclick = openAddCol;
 $("b-undo").onclick = undo;
 $("b-redo").onclick = redo;
 $("b-renum").onclick = renumber;
-$("b-save").onclick = exportJSON;
+$("b-save").onclick = () => saveProject(false);
+$("b-savemenu").onclick = e => saveMenu(e.currentTarget);
 $("b-csv").onclick  = exportCSV;
 $("b-xlsx").onclick = exportXLSX;
 $("b-print").onclick = () => window.print();
@@ -1959,7 +2095,7 @@ $("b-help").onclick = () => {
   if (!PWA.waiting) vbMsg("");
   $("dlg-help").showModal();
 };
-$("b-open").onclick = () => $("f-file").click();
+$("b-open").onclick = openPicker;
 $("b-new").onclick = () => {
   if (!confirm("現在の内容を破棄して新規作成します。よろしいですか？")) return;
   const before = JSON.stringify(state);
@@ -1969,6 +2105,7 @@ $("b-new").onclick = () => {
   if (noCol) c.cells[noCol.id] = "1";
   state.cuts = [c];
   selRows.clear();
+  setCurrentFile(null);
   commit(before); syncFields(); render();
 };
 $("f-file").onchange = e => { openFile(e.target.files[0]); e.target.value = ""; };
@@ -1987,22 +2124,27 @@ window.addEventListener("drop", e => {
     return;
   }
   if (!confirm("「" + f.name + "」を開きます。\n編集中の内容は置き換わります（⌘Z / Ctrl+Z で戻せます）。")) return;
-  openFile(f);
+  const it = e.dataTransfer.items && e.dataTransfer.items[0];
+  if (it && it.getAsFileSystemHandle){
+    it.getAsFileSystemHandle()
+      .then(h => openFile(f, (h && h.kind === "file") ? h : null))
+      .catch(() => openFile(f));
+  } else openFile(f);
 });
 
 /* インストール済みPWAで、.kouban を「このアプリで開く」したとき */
 if ("launchQueue" in window && "files" in LaunchParams.prototype){
   launchQueue.setConsumer(async p => {
     if (!p.files || !p.files.length) return;
-    try { openFile(await p.files[0].getFile()); } catch(err){}
+    try { const h = p.files[0]; openFile(await h.getFile(), h); } catch(err){}
   });
 }
 document.addEventListener("keydown", e => {
   if (e.metaKey || e.ctrlKey){
     const k = e.key.toLowerCase();
     if (k === "z"){ e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
-    if (k === "s"){ e.preventDefault(); exportJSON(); return; }
-    if (k === "o"){ e.preventDefault(); $("f-file").click(); return; }
+    if (k === "s"){ e.preventDefault(); saveProject(e.shiftKey); return; }
+    if (k === "o"){ e.preventDefault(); openPicker(); return; }
     if (e.key === "+" || e.key === ";" || e.key === "=" ){ e.preventDefault(); stepZoom(1); return; }
     if (e.key === "-" || e.key === "_"){ e.preventDefault(); stepZoom(-1); return; }
     if (e.key === "0"){ e.preventDefault(); setZoom(1); return; }
@@ -2182,6 +2324,7 @@ async function hardReset(){
     if (z >= Z_MIN && z <= Z_MAX) tableZoom = z;
   } catch(e){}
   applyZoom();
+  setCurrentFile(null);
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(LS_KEY) || "null"); } catch(e){}
   state = saved ? normalize(saved) : sampleProject();

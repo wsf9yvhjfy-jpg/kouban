@@ -3,7 +3,7 @@
  * アプリを更新したら、下の APP_VERSION を必ず書き換えてください。
  * ここが変わらないと、GitHub にアップしても古いキャッシュが使われ続けます。
  */
-const APP_VERSION = "1.6.1";
+const APP_VERSION = "1.7.0";
 const CACHE = "kouban-" + APP_VERSION;
 
 const PRECACHE = [
